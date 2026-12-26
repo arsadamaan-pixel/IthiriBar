@@ -8,6 +8,8 @@ swift build -c release
 app=build/IthiriBar.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/IthiriBar "$app/Contents/MacOS/IthiriBar"
+# The symbols name the folder the app was built in, and with it the user of this Mac.
+strip -Sx "$app/Contents/MacOS/IthiriBar"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns LICENSE LICENSE-third-party "$app/Contents/Resources/"
 rm -rf "$app/Contents/Resources/logos"
