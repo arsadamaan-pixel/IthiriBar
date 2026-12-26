@@ -1,0 +1,6 @@
+.build/
+.DS_Store
+*.log
+build/
+# The providers' trademarks. None of them allows this use without permission, so they are not published.
+Resources/logos/
