@@ -1,10 +1,5 @@
 import Foundation
 
-/// The ids of the lights that are on, and the ventilation level.
-public struct HomeLights: Decodable, Equatable, Sendable {
-    public let on: [String]
-    public let fan: Int
-}
 /// Only what is shown is decoded: the answer has private fields that the app must not hold.
 public struct HomeStatus: Decodable, Equatable, Sendable {
     public enum State: Equatable, Sendable { case working, down, unknown }
@@ -27,20 +22,6 @@ public struct HomeStatus: Decodable, Equatable, Sendable {
             outageSince = format.date(from: text) ?? { format.formatOptions.insert(.withFractionalSeconds); return format.date(from: text) }()
         } else { outageSince = nil }
     }
-}
-public struct HomeWeek: Decodable, Equatable, Sendable {
-    public struct Day: Decodable, Equatable, Sendable { public let date: String; public let pct: Double }
-    public let days: [Day]
-    public let uptimePercent: Double
-}
-/// A room's place on the plan, in the server's own units.
-public struct HomeRoom: Decodable, Equatable, Sendable {
-    public let name: String
-    public let x: Double
-    public let y: Double
-    public let width: Double
-    public let depth: Double
-    public let lights: [String]
 }
 public enum HomeServer {
     public static func endpoint(_ base: String, _ path: String) -> URL? {

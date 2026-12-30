@@ -2,6 +2,8 @@ import Foundation
 import Observation
 import IthiriBarKit
 
+/// Whether the user's smart home answers at the address they entered and, where its server
+/// tells so, whether the home works.
 @Observable
 final class HomeModel {
     enum Reach { case off, reading, reached, notReached }
@@ -10,88 +12,62 @@ final class HomeModel {
     var announces = false { didSet { if announces != oldValue { reschedule() } } }
     var onTransition: ((HomeWatch.Transition, HomeStatus) -> Void)?
     private(set) var reach: Reach = .off
+    /// What the server says of the home; nil when it only answers.
     private(set) var status: HomeStatus?
-    private(set) var lights: HomeLights?
-    private(set) var week: HomeWeek?
-    private(set) var rooms: [HomeRoom]?
-    private(set) var page: URL?
+    /// The home's own page, at the address that answered last.
+    var page: URL? { (preferred ?? candidates.first).flatMap { HomeServer.endpoint($0, "/") } }
+    private var preferred: String?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var watch = HomeWatch()
-    @ObservationIgnored private var preferred: String?
-    @ObservationIgnored private var planAsked = false
-    @ObservationIgnored private var generation = 0
+
+    private var candidates: [String] { addresses.filter { HomeServer.endpoint($0, "/") != nil } }
 
     private func reset() {
-        generation += 1
-        task?.cancel()
-        preferred = nil; page = nil; status = nil; lights = nil; week = nil; rooms = nil; planAsked = false
+        preferred = nil; status = nil; reach = .off
         watch = HomeWatch()
         reschedule()
     }
+
     private func reschedule() {
         task?.cancel()
-        let candidates = addresses.filter { HomeServer.endpoint($0, "/api/status") != nil }
-        guard !candidates.isEmpty, isPanelVisible || announces else { reach = .off; lights = nil; return }
-        let version = generation
+        guard !candidates.isEmpty, isPanelVisible || announces else { reach = .off; return }
+        if reach == .off { reach = .reading }
         task = Task {
-            var lastStatus = Date.distantPast, lastLights = Date.distantPast
-            var askedWeek = false
-            while !Task.isCancelled, version == generation {
-                if !AgentsModel.isDisplayAsleep {
-                    let now = Date()
-                    if now.timeIntervalSince(lastStatus) >= (isPanelVisible ? 30 : 60) {
-                        lastStatus = now
-                        if status == nil { reach = .reading }
-                        if let result: HomeStatus = await fetch("/api/status", addresses: candidates), !Task.isCancelled, version == generation {
-                            status = result; reach = .reached
-                            if let transition = watch.observe(result.state), announces { onTransition?(transition, result) }
-                        } else if !Task.isCancelled, version == generation {
-                            reach = .notReached; lights = nil; _ = watch.observe(nil)
-                        }
-                    }
-                    guard !Task.isCancelled, version == generation else { return }
-                    if isPanelVisible, reach == .reached {
-                        if !askedWeek {
-                            askedWeek = true
-                            let result: HomeWeek? = await fetch("/api/health", addresses: candidates)
-                            guard !Task.isCancelled, version == generation else { return }
-                            week = result
-                        }
-                        if !planAsked {
-                            planAsked = true
-                            let result: [HomeRoom]? = await fetch("/api/plan", addresses: candidates)
-                            guard !Task.isCancelled, version == generation else { return }
-                            rooms = result
-                        }
-                        if now.timeIntervalSince(lastLights) >= 5 {
-                            lastLights = now
-                            let result: HomeLights? = await fetch("/api/home", addresses: candidates)
-                            guard !Task.isCancelled, version == generation else { return }
-                            lights = result
-                        }
-                    }
-                }
+            while !Task.isCancelled {
+                if !AgentsModel.isDisplayAsleep { await look() }
                 // Opening the panel starts this loop anew, so a closed one may sleep long.
-                try? await Task.sleep(for: .seconds(isPanelVisible ? 1 : 20))
+                try? await Task.sleep(for: .seconds(isPanelVisible ? 10 : 60))
             }
         }
     }
-    func test(_ address: String) async -> Bool {
-        guard let url = HomeServer.endpoint(address, "/api/status"), let data = await Self.read(url) else { return false }
-        return (try? JSONDecoder().decode(HomeStatus.self, from: data)) != nil
-    }
-    private func fetch<T: Decodable>(_ path: String, addresses: [String]) async -> T? {
-        let ordered = (preferred.map { [$0] } ?? []) + addresses.filter { $0 != preferred }
-        for address in ordered {
-            guard !Task.isCancelled, let url = HomeServer.endpoint(address, path), let data = await Self.read(url),
-                  let result = try? JSONDecoder().decode(T.self, from: data) else { continue }
-            guard !Task.isCancelled else { return nil }
+
+    private func look() async {
+        for address in (preferred.map { [$0] } ?? []) + candidates.filter({ $0 != preferred }) {
+            let answer = await Self.ask(address)
+            guard !Task.isCancelled else { return }
+            guard let answer else { continue }
             preferred = address
-            page = HomeServer.endpoint(address, "/")
-            return result
+            reach = .reached
+            status = answer.status
+            if let status, let transition = watch.observe(status.state), announces { onTransition?(transition, status) }
+            return
         }
-        return nil
+        reach = .notReached
+        status = nil
+        _ = watch.observe(nil)
     }
+
+    func test(_ address: String) async -> Bool { await Self.ask(address) != nil }
+
+    private struct Answer { let status: HomeStatus? }
+
+    /// Nil when nothing answers. Any web server counts as an answer; one without the state is only "connected".
+    private static func ask(_ address: String) async -> Answer? {
+        guard let url = HomeServer.endpoint(address, "/api/status"), let data = await read(url) else { return nil }
+        return Answer(status: try? JSONDecoder().decode(HomeStatus.self, from: data))
+    }
+
+    /// Nil without an answer, or when the server says that it fails; empty when it has no such page.
     nonisolated private static func read(_ url: URL) async -> Data? {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
@@ -103,11 +79,11 @@ final class HomeModel {
         defer { session.invalidateAndCancel() }
         do {
             let (bytes, response) = try await session.bytes(from: url)
-            guard let response = response as? HTTPURLResponse, response.statusCode == 200,
-                  response.expectedContentLength <= 256 * 1024 else { return nil }
+            guard let response = response as? HTTPURLResponse, response.statusCode < 500 else { return nil }
+            guard response.statusCode == 200, response.expectedContentLength <= 256 * 1024 else { return Data() }
             var data = Data()
             for try await byte in bytes {
-                guard data.count < 256 * 1024 else { return nil }
+                guard data.count < 256 * 1024 else { return Data() }
                 data.append(byte)
             }
             return data

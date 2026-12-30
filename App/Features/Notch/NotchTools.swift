@@ -6,8 +6,8 @@ enum NotchTool: Identifiable {
     struct Tailscale {
         let state: TailscaleTool.State
         let problem: String?
-        var connect: () -> Void = {}
-        var disconnect: () -> Void = {}
+        var isTurning: Bool?
+        var turn: (Bool) -> Void = { _ in }
         var setExitNode: (String?) -> Void = { _ in }
         var openApp: () -> Void = {}
     }
@@ -74,7 +74,7 @@ struct NotchToolsRow: View {
         case .failed: ("Failed", "It did not answer", ink.level(.warm))
         case .ready(let status):
             switch status.state {
-            case .connected: ("Connected", { "\($0) other device\($0 == 1 ? "" : "s") online" }(status.devices.filter { $0.isOnline && !$0.isSelf }.count), ink.level(.calm))
+            case .connected: ("Connected", { "\($0) other\($0 == 1 ? "" : "s") online" }(status.devices.filter { $0.isOnline && !$0.isSelf }.count), ink.level(.calm))
             case .stopped: ("Off", "Not connected", ink.secondary)
             case .signedOut: ("Signed out", "Needs a sign-in", ink.level(.warm))
             case .other(let word): (word, "", ink.secondary)
@@ -82,7 +82,7 @@ struct NotchToolsRow: View {
         }
         NotchTile(title: "Tailscale", symbol: "circle.grid.3x3.fill", note: note, noteColor: color, ink: ink) {
             HStack {
-                Text(tool.problem ?? text).lineLimit(2)
+                Text(tool.isTurning.map { $0 ? "Turning on\u{2026}" : "Turning off\u{2026}" } ?? tool.problem ?? text).lineLimit(2)
                 Spacer(minLength: 4)
                 if case .ready(let status) = tool.state {
                     switch status.state {
@@ -92,13 +92,19 @@ struct NotchToolsRow: View {
                                 .frame(width: 26, height: 24).background(.white.opacity(0.1), in: Capsule()).contentShape(Capsule())
                         }
                         .buttonStyle(.plain).accessibilityLabel(showsDevices ? "Hide the devices" : "Show the devices")
-                    case .stopped: NotchPill(title: "Connect", action: tool.connect)
+                        tailscaleSwitch(tool, isOn: true)
+                    case .stopped: tailscaleSwitch(tool, isOn: false)
                     case .signedOut: NotchPill(title: "Open", action: tool.openApp)
                     case .other: EmptyView()
                     }
                 }
             }
         }
+    }
+
+    private func tailscaleSwitch(_ tool: NotchTool.Tailscale, isOn: Bool) -> some View {
+        Toggle("Tailscale", isOn: Binding(get: { tool.isTurning ?? isOn }, set: { tool.turn($0) }))
+            .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
     }
 
     private func windowsTile(_ isInstalled: Bool, _ move: @escaping (WindowTool.Move) -> Void) -> some View {
@@ -198,14 +204,14 @@ struct NotchPill: View {
     }
 }
 
-/// The devices of the tailnet: copy an address, choose the exit node, disconnect. What can
-/// break a remote connection is asked twice.
+/// The devices of the tailnet: copy an address, choose the exit node. A change of that can
+/// break a remote connection, so it is asked twice.
 private struct TailscaleDevices: View {
     let tool: NotchTool.Tailscale
     let status: TailscaleStatus
     let ink: OrbitInk
 
-    private enum Wish: Equatable { case disconnect, exitNode(String?, name: String) }
+    private struct Wish: Equatable { let address: String?, name: String }
     @State private var wish: Wish?
     @State private var copied: String?
 
@@ -218,10 +224,7 @@ private struct TailscaleDevices: View {
                     Spacer()
                     NotchPill(title: "Cancel") { self.wish = nil }
                     NotchPill(title: confirm(wish), isStrong: true) {
-                        switch wish {
-                        case .disconnect: tool.disconnect()
-                        case .exitNode(let address, _): tool.setExitNode(address)
-                        }
+                        tool.setExitNode(wish.address)
                         self.wish = nil
                     }
                 } else {
@@ -229,9 +232,8 @@ private struct TailscaleDevices: View {
                     Spacer()
                     if let exit = status.devices.first(where: \.isExitNode) {
                         Text("Exit node: \(exit.name)").foregroundStyle(ink.secondary)
-                        NotchPill(title: "Stop using it") { self.wish = .exitNode(nil, name: exit.name) }
+                        NotchPill(title: "Stop using it") { self.wish = Wish(address: nil, name: exit.name) }
                     }
-                    NotchPill(title: "Disconnect\u{2026}") { self.wish = .disconnect }
                 }
             }
             ScrollView {
@@ -246,20 +248,10 @@ private struct TailscaleDevices: View {
     }
 
     private func question(_ wish: Wish) -> String {
-        switch wish {
-        case .disconnect: "Disconnect Tailscale?"
-        case .exitNode(nil, let name): "Stop using \(name) as exit node?"
-        case .exitNode(_, let name): "Send all traffic through \(name)?"
-        }
+        wish.address == nil ? "Stop using \(wish.name) as exit node?" : "Send all traffic through \(wish.name)?"
     }
 
-    private func confirm(_ wish: Wish) -> String {
-        switch wish {
-        case .disconnect: "Disconnect"
-        case .exitNode(nil, _): "Stop"
-        case .exitNode: "Use it"
-        }
-    }
+    private func confirm(_ wish: Wish) -> String { wish.address == nil ? "Stop" : "Use it" }
 
     private func row(_ device: TailscaleStatus.Device) -> some View {
         HStack(spacing: 7) {
@@ -268,7 +260,7 @@ private struct TailscaleDevices: View {
             Text(device.name + (device.isSelf ? " (this Mac)" : "")).lineLimit(1)
             Spacer(minLength: 4)
             if device.offersExitNode, !device.isSelf, !device.isExitNode, device.isOnline, let address = device.address {
-                Button("Exit node") { wish = .exitNode(address, name: device.name) }.buttonStyle(.plain).foregroundStyle(ink.secondary)
+                Button("Exit node") { wish = Wish(address: address, name: device.name) }.buttonStyle(.plain).foregroundStyle(ink.secondary)
             }
             if let address = device.address {
                 Button {

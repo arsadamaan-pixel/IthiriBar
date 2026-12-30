@@ -68,8 +68,8 @@ struct NotchOverview: View {
             }
             if extras.chat != nil || extras.home != nil {
                 HStack(spacing: Self.gap) {
-                    if let chat = extras.chat { ChatCard(chat: chat, now: now, ink: ink).frame(maxWidth: extras.home == nil ? .infinity : 356) }
-                    if let home = extras.home { HomeCard(home: home, now: now, ink: ink) }
+                    if let chat = extras.chat { ChatCard(chat: chat, now: now, ink: ink) }
+                    if let home = extras.home { HomeCard(home: home, now: now, ink: ink).frame(maxWidth: extras.chat == nil ? .infinity : 304) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -91,9 +91,9 @@ struct NotchOverview: View {
     /// Its middle lies behind the notch and stays empty; a click there is a click on the notch.
     private var header: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
                 BrandView(isDark: true, ink: nil, animates: animates).fixedSize()
-                AddressLines(addresses: extras.addresses, ink: ink)
+                AddressLines(addresses: extras.addresses, ink: ink).layoutPriority(1)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity)
@@ -166,26 +166,32 @@ extension View {
 
 // MARK: - Addresses
 
-/// This Mac's two addresses, small beside the name. A click copies one.
+/// This Mac's two addresses in one line beside the name. A click copies one.
 private struct AddressLines: View {
     let addresses: MacAddresses
     let ink: OrbitInk
     @State private var copied: String?
 
     var body: some View {
-        HStack(spacing: 9) {
-            ink.line.frame(width: 1, height: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                if let local = addresses.local { line("Local", local) } else {
-                    Text("no network").font(.system(size: 10)).foregroundStyle(ink.secondary)
-                }
-                if let tailscale = addresses.tailscale { line("Tailscale", tailscale) }
+        // Long addresses are written smaller, never cut: the notch begins right after them.
+        ViewThatFits(in: .horizontal) {
+            row(size: 10)
+            row(size: 9)
+            row(size: 8)
+        }
+    }
+
+    private func row(size: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            if let local = addresses.local { line("Local", local, size) } else {
+                Text("no network").font(.system(size: size)).foregroundStyle(ink.secondary)
             }
+            if let tailscale = addresses.tailscale { line("Tailscale", tailscale, size) }
         }
         .fixedSize()
     }
 
-    private func line(_ label: String, _ address: String) -> some View {
+    private func line(_ label: String, _ address: String, _ size: CGFloat) -> some View {
         Button {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(address, forType: .string)
@@ -195,15 +201,16 @@ private struct AddressLines: View {
                 if copied == address { copied = nil }
             }
         } label: {
-            HStack(spacing: 5) {
-                Text(label).foregroundStyle(ink.secondary).frame(width: 46, alignment: .leading)
-                Text(copied == address ? "Copied" : address).fontWeight(.medium).foregroundStyle(copied == address ? ink.level(.calm) : ink.primary.opacity(0.9))
-                Image(systemName: copied == address ? "checkmark" : "doc.on.doc").font(.system(size: 7.5)).foregroundStyle(ink.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(label).font(.system(size: size - 1)).foregroundStyle(ink.secondary)
+                Text(address).fontWeight(.medium).foregroundStyle(ink.primary.opacity(copied == address ? 0 : 0.9))
+                    .overlay(alignment: .leading) { if copied == address { Text("Copied").foregroundStyle(ink.level(.calm)) } }
             }
-            .font(.system(size: 10)).monospacedDigit()
+            .font(.system(size: size)).monospacedDigit()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .tip("Copy the \(label) address")
         .accessibilityLabel("\(label) address \(address)")
         .accessibilityHint("Copies it")
     }

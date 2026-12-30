@@ -41,6 +41,7 @@ final class AppSettings {
         static let shortcut = "panelShortcut"
         static let chatMessages = "chatMessages"
         static let showsChat = "showsChat"
+        static let showsHome = "showsHome"
         static let chatHidesText = "chatHidesText"
     }
 
@@ -290,6 +291,8 @@ final class AppSettings {
     var chatMessages: Bool { didSet { defaults.set(chatMessages, forKey: Keys.chatMessages) } }
     /// The card also while no account is signed in; it is where one signs in.
     var showsChat: Bool { didSet { defaults.set(showsChat, forKey: Keys.showsChat) } }
+    /// Whether the panel offers a place for the smart home before an address is entered.
+    var showsHome: Bool { didSet { defaults.set(showsHome, forKey: Keys.showsHome) } }
     /// Only the account is named, not who wrote or what.
     var chatHidesText: Bool { didSet { defaults.set(chatHidesText, forKey: Keys.chatHidesText) } }
 
@@ -309,6 +312,7 @@ final class AppSettings {
         shortcut = defaults.data(forKey: Keys.shortcut).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
         chatMessages = defaults.object(forKey: Keys.chatMessages) as? Bool ?? true
         showsChat = defaults.object(forKey: Keys.showsChat) as? Bool ?? true
+        showsHome = defaults.object(forKey: Keys.showsHome) as? Bool ?? true
         chatHidesText = defaults.bool(forKey: Keys.chatHidesText)
         homeMessages = defaults.object(forKey: Keys.homeMessages) as? Bool ?? true
         gaugeEnabled = defaults.object(forKey: Keys.gauge) as? Bool ?? true

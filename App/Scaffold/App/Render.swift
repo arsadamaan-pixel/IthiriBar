@@ -69,7 +69,7 @@ enum Render {
     /// The notch panel with nothing turned on, with everything, and with all of it failing.
     private static var notchStates: [(String, NotchExtras, Snapshot)] {
         let now = Date()
-        var plain = NotchExtras(addresses: .choose(from: [("en0", "192.168.1.24"), ("utun4", "100.101.102.103")], preferred: ["en0"]))
+        var plain = NotchExtras(addresses: .choose(from: [("en0", "192.168.100.124"), ("utun4", "100.101.102.103")], preferred: ["en0"]))
         plain.chat = .init(accounts: [], lines: [])
         func event(_ title: String, _ hours: Double, _ length: Double, _ account: String, allDay: Bool = false, link: String? = nil) -> AgendaEvent {
             let start = now.addingTimeInterval(hours * 3600)
@@ -86,19 +86,16 @@ enum Render {
         full.chat = .init(accounts: [.init(id: work, name: "Work", state: .ready, unread: 2), .init(id: own, name: "Private", state: .ready, unread: nil)],
                           lines: [.init(id: UUID(), account: work, title: "Maya", text: "Can you look at the draft?", at: now.addingTimeInterval(-300)),
                                   .init(id: UUID(), account: own, title: "Sam", text: "Thanks, see you Friday", at: now.addingTimeInterval(-2400))])
-        let rooms = [("Bedroom", 0, 0, 60, 60), ("Office", 126, 0, 60, 60), ("Kitchen", 60, 0, 66, 50), ("Living", 60, 50, 66, 70), ("Bath", 0, 60, 60, 60), ("Hall", 126, 60, 60, 60)]
-            .map { "{\"name\":\"\($0.0)\",\"x\":\($0.1),\"y\":\($0.2),\"width\":\($0.3),\"depth\":\($0.4),\"lights\":[\"\($0.0)\"]}" }.joined(separator: ",")
-        let week = [100, 100, 100, 100, 0, 14, 100].enumerated().map { "{\"date\":\"2026-01-0\($0 + 1)\",\"pct\":\($1)}" }.joined(separator: ",")
-        full.home = .init(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"),
-                          lights: decode("{\"on\":[\"Kitchen\",\"Hall\"],\"fan\":1}"), week: decode("{\"days\":[\(week)],\"uptimePercent\":73}"), rooms: decode("[\(rooms)]"))
+        full.home = .init(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"))
         let status = TailscaleStatus(data: Data("{\"BackendState\":\"Running\",\"Self\":{\"HostName\":\"mac\",\"Online\":true},\"Peer\":{\"a\":{\"HostName\":\"server\",\"Online\":true},\"b\":{\"HostName\":\"phone\",\"Online\":true}}}".utf8))!
         full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isInstalled: true) { _ in }, .lid,
                       .monitor([.init(id: 1, name: "Monitor", brightness: 0.7, isSoftware: false)]) { _, _ in }]
         var broken = NotchExtras()
         broken.agenda = Agenda(events: [], now: now, calendar: .current)
         broken.chat = .init(accounts: [.init(id: work, name: "Work", state: .signedOut, unread: nil), .init(id: own, name: "Private", state: .unavailable, unread: nil)], lines: [])
-        broken.home = .init(reach: .notReached, status: nil, lights: nil, week: nil, rooms: nil)
+        broken.home = .init(reach: .notReached, status: nil)
         broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isInstalled: false) { _ in }, .monitor([]) { _, _ in }]
+        plain.home = .init(reach: .off, status: nil)
         return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1), ("hard", plain, states.first { $0.0 == "hard" }!.1)]
     }
 

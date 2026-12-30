@@ -241,10 +241,10 @@ struct NotchPage: View {
             }
         }
         let home = notch.home
-        if home.reach != .off {
-            extras.home = HomeCard.Content(reach: home.reach, status: home.status, lights: home.lights, week: home.week, rooms: home.rooms) {
-                if let page = home.page { leave { NSWorkspace.shared.open(page) } }
-            }
+        if settings.showsHome || home.reach != .off {
+            extras.home = HomeCard.Content(reach: home.reach, status: home.status,
+                                           onOpen: { if let page = home.page { leave { NSWorkspace.shared.open(page) } } },
+                                           onSetUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.home) } })
         }
         let chat = notch.chat
         if settings.showsChat || !chat.accounts.isEmpty {
@@ -280,8 +280,8 @@ struct NotchPage: View {
         let tailscale = notch.tailscale
         switch kind {
         case .tailscale:
-            return .tailscale(.init(state: tailscale.state, problem: tailscale.problem,
-                                    connect: { Task { await tailscale.connect() } }, disconnect: { Task { await tailscale.disconnect() } },
+            return .tailscale(.init(state: tailscale.state, problem: tailscale.problem, isTurning: tailscale.isTurning,
+                                    turn: { on in Task { await tailscale.turn(on: on) } },
                                     setExitNode: { address in Task { await tailscale.setExitNode(address) } },
                                     openApp: { leave { TailscaleTool.openApp() } }))
         case .windows:

@@ -7,6 +7,8 @@ final class TailscaleTool {
     enum State { case missing, reading, ready(TailscaleStatus), failed }
     private(set) var state: State = .missing
     private(set) var problem: String?
+    /// What it was just told to become, until it is so.
+    private(set) var isTurning: Bool?
     nonisolated private static let executable = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 
     func refresh() async {
@@ -20,8 +22,29 @@ final class TailscaleTool {
         state = .ready(status)
     }
     static func openApp() { NSWorkspace.shared.open(URL(filePath: "/Applications/Tailscale.app")) }
-    func connect() async { await change(["up"]) }
-    func disconnect() async { await change(["down"]) }
+
+    func turn(on: Bool) async {
+        guard isTurning == nil else { return }
+        isTurning = on
+        defer { isTurning = nil }
+        await change([on ? "up" : "down"])
+        // It says "Starting" for a moment.
+        for _ in 0..<10 where problem == nil && !isSettled(on: on) {
+            try? await Task.sleep(for: .milliseconds(500))
+            await refresh()
+        }
+    }
+
+    private func isSettled(on: Bool) -> Bool {
+        guard case .ready(let status) = state else { return false }
+        return switch status.state {
+        case .connected: on
+        case .stopped: !on
+        case .signedOut: true
+        case .other: false
+        }
+    }
+
     func setExitNode(_ address: String?) async { await change(["set", "--exit-node=\(address ?? "")"]) }
     private func change(_ arguments: [String]) async {
         let succeeded = await Self.run(arguments) != nil

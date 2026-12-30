@@ -130,31 +130,33 @@ struct HomeSettings: View {
     var body: some View {
         @Bindable var settings = settings
         Section {
-            TextField("Address at home", text: $home, prompt: Text("http://192.168.1.50:8080"))
-            TextField("On the way", text: $away, prompt: Text("http://100.101.102.103:8080"))
+            TextField("IP address and port", text: $home, prompt: Text("192.168.1.50:8080"))
+            TextField("When away (optional)", text: $away, prompt: Text("100.101.102.103:8080"))
+            .onSubmit { Task { await saveAndTest() } }
             HStack {
                 Button("Save and test") { Task { await saveAndTest() } }.disabled(isTesting)
                 if isTesting { ProgressView().controlSize(.small) }
                 ForEach(entered, id: \.self) { address in
                     if let works = answers[address] {
-                        Label(works ? "Answers" : "Does not answer", systemImage: works ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        Label(works ? "Connected" : "Not connected", systemImage: works ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(works ? .green : .red).help(address)
                     }
                 }
             }
         } header: {
-            Text("Your Smart Home's Server")
+            Text("Your Smart Home")
         } footer: {
-            Footnote("Only these addresses are asked, only read, and only once they are entered. Leave both empty to turn the card off.")
+            Footnote("The address you open your smart home with in the browser. The panel then shows whether it is connected, and a click opens its page. Only these addresses are asked, and nothing is changed there.")
         }
         .onAppear {
             home = settings.homeAddresses.first ?? ""
             away = settings.homeAddresses.dropFirst().first ?? ""
         }
         Section {
+            Toggle("Offer the smart home in the panel", isOn: $settings.showsHome).disabled(!settings.homeAddresses.isEmpty)
             Toggle("Tell me when the home stops working or works again", isOn: $settings.homeMessages)
         } footer: {
-            Footnote("Looked at once a minute. Said after two readings agree; a server that is not reached is not reported as a failure.")
+            Footnote("For a server that tells whether the home works. Looked at once a minute, and said after two readings agree; one that is not reached is not reported as a failure.")
         }
     }
 
