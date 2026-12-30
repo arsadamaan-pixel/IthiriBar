@@ -57,6 +57,13 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
         return account.id
     }
 
+    /// Another account, straight to Google's sign-in; its name can be changed in Settings.
+    func addAndSignIn(name: String = "") {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let free = (1...).lazy.map { "Account \($0)" }.first { name in !self.accounts.contains { $0.name == name } }
+        signIn(add(name: name.isEmpty ? free ?? "Account" : name))
+    }
+
     func rename(_ id: UUID, name: String) {
         guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
         accounts[index].name = name
@@ -104,6 +111,8 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
     }
 
     func signIn(_ id: UUID) {
+        // With the notch off no page is open yet.
+        if pages[id] == nil, accounts.contains(where: { $0.id == id }) { makePage(id) }
         guard let page = pages[id] else { return }
         if let window = windows[id] {
             AppActivation.activate()

@@ -242,16 +242,16 @@ struct ChatSettings: View {
                         Button("Remove", role: .destructive) { chat.remove(account.id) }
                     }
                     .controlSize(.small)
-                } label: { Text(account.name) }
+                } label: {
+                    TextField("Name", text: Binding { account.name } set: { chat.rename(account.id, name: $0) }).labelsHidden()
+                }
             }
             HStack {
-                TextField("Name", text: $name, prompt: Text("Name or e-mail address")).labelsHidden()
+                TextField("Name", text: $name, prompt: Text("E-mail address (not required)")).labelsHidden()
                 Button("Add Google account\u{2026}") {
-                    let id = chat.add(name: name.trimmingCharacters(in: .whitespaces))
+                    chat.addAndSignIn(name: name)
                     name = ""
-                    chat.signIn(id)
                 }
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         } header: {
             Text("Google Chat Accounts")
@@ -259,6 +259,7 @@ struct ChatSettings: View {
             Footnote("Each signs in on Google's own page, in a private browser of its own that stays open out of sight; that takes memory for every account. IthiriBar never sees the password. Removing an account deletes everything its browser stored. Named by its e-mail address, an account also opens as itself in your browser.")
         }
         Section {
+            Toggle("Offer Google Chat in the panel", isOn: $settings.showsChat).disabled(!chat.accounts.isEmpty)
             Toggle("Show new messages at the notch", isOn: $settings.chatMessages)
             Toggle("Hide names and text there", isOn: $settings.chatHidesText).disabled(!settings.chatMessages)
         } footer: {

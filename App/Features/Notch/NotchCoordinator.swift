@@ -238,7 +238,7 @@ struct NotchPage: View {
             }
         }
         let chat = notch.chat
-        if !chat.accounts.isEmpty {
+        if settings.showsChat || !chat.accounts.isEmpty {
             extras.chat = ChatCard.Content(
                 accounts: chat.accounts.map { account in
                     let state: ChatCard.Account.State = switch chat.state(of: account.id) {
@@ -255,7 +255,8 @@ struct NotchPage: View {
                 onOpen: { id, note in
                     if let note = chat.notes[id, default: []].first(where: { $0.id == note }) { chat.choose(note, of: id) }
                     notch.openChat(id)
-                }, onBrowser: { id in leave { chat.openInBrowser(id) } }, onSignIn: { id in leave { chat.signIn(id) } })
+                }, onBrowser: { id in leave { chat.openInBrowser(id) } }, onSignIn: { id in leave { chat.signIn(id) } },
+                onAdd: { leave { chat.addAndSignIn() } })
             if let id = chat.openID, let account = chat.accounts.first(where: { $0.id == id }), let page = chat.view(for: id) {
                 extras.page = AnyView(ChatPageView(name: account.name, page: page, onBack: { chat.openID = nil }, onBrowser: { leave { chat.openInBrowser(id) } }))
             }

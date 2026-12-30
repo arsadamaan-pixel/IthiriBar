@@ -28,6 +28,7 @@ struct ChatCard: View {
         var onOpen: (UUID, UUID?) -> Void = { _, _ in }
         var onBrowser: (UUID) -> Void = { _ in }
         var onSignIn: (UUID) -> Void = { _ in }
+        var onAdd: () -> Void = {}
     }
 
     let chat: Content
@@ -47,6 +48,15 @@ struct ChatCard: View {
                 Image(systemName: "bubble.left.and.bubble.right.fill").foregroundStyle(ink.level(.calm)).font(.system(size: 11))
                 Text("Google Chat").font(.system(size: 12.5, weight: .semibold))
                 Spacer()
+                if chat.accounts.isEmpty {
+                    Text("not signed in").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
+                    Button("Sign in\u{2026}", action: chat.onAdd).controlSize(.small)
+                } else {
+                    Button(action: chat.onAdd) {
+                        Image(systemName: "plus").font(.system(size: 12)).foregroundStyle(ink.agent(.geminiApp)).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).tip("Add another Google account").accessibilityLabel("Add another Google account")
+                }
                 if let account = chosen ?? chat.accounts.first {
                     Button { chat.onBrowser(account.id) } label: {
                         Image(systemName: "arrow.up.right.square").font(.system(size: 12)).foregroundStyle(ink.agent(.geminiApp)).contentShape(Rectangle())

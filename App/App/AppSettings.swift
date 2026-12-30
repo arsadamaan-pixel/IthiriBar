@@ -39,6 +39,7 @@ final class AppSettings {
         static let homeMessages = "homeMessages"
         static let shortcut = "panelShortcut"
         static let chatMessages = "chatMessages"
+        static let showsChat = "showsChat"
         static let chatHidesText = "chatHidesText"
     }
 
@@ -285,6 +286,8 @@ final class AppSettings {
     var shortcut: Shortcut? { didSet { defaults.set(shortcut.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.shortcut) } }
 
     var chatMessages: Bool { didSet { defaults.set(chatMessages, forKey: Keys.chatMessages) } }
+    /// The card also while no account is signed in; it is where one signs in.
+    var showsChat: Bool { didSet { defaults.set(showsChat, forKey: Keys.showsChat) } }
     /// Only the account is named, not who wrote or what.
     var chatHidesText: Bool { didSet { defaults.set(chatHidesText, forKey: Keys.chatHidesText) } }
 
@@ -302,6 +305,7 @@ final class AppSettings {
         homeAddresses = defaults.stringArray(forKey: Keys.homeAddresses) ?? []
         shortcut = defaults.data(forKey: Keys.shortcut).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
         chatMessages = defaults.object(forKey: Keys.chatMessages) as? Bool ?? true
+        showsChat = defaults.object(forKey: Keys.showsChat) as? Bool ?? true
         chatHidesText = defaults.bool(forKey: Keys.chatHidesText)
         homeMessages = defaults.object(forKey: Keys.homeMessages) as? Bool ?? true
         gaugeEnabled = defaults.object(forKey: Keys.gauge) as? Bool ?? true

@@ -45,7 +45,7 @@ On a Mac with a notch, rest the pointer on it or click it: a panel opens with ev
 - **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. It can cover long menus.
 - **Calendar** (off at first): your next meeting, 30 days of events and a Join button, from the accounts you have added to macOS, Google's included.
-- **Google Chat** (off at first): several accounts, new messages at the notch, reading and answering on Google's own page.
+- **Google Chat** (after you sign in, from the panel): several accounts, new messages at the notch, reading and answering on Google's own page.
 - **Tools:** Tailscale (connect, exit node, addresses), window halves through [Loop](https://github.com/MrKai77/Loop), working on with the lid closed, and the brightness of an external monitor.
 - **Your own server at home:** a card for a small web service on your network, if you enter its address.
 - **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
