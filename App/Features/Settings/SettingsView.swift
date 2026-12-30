@@ -3,7 +3,7 @@ import IthiriBarKit
 
 /// The app's settings panes.
 nonisolated enum AppSettingsPane: String, SettingsPane {
-    case general, appearance, menuBar, agents, alerts, status, about
+    case general, appearance, notch, calendar, chat, tools, home, menuBar, agents, alerts, history, status, about
 
     var id: String { rawValue }
 
@@ -11,6 +11,12 @@ nonisolated enum AppSettingsPane: String, SettingsPane {
         switch self {
         case .general: "General"
         case .appearance: "Appearance"
+        case .notch: "Notch"
+        case .calendar: "Calendar"
+        case .chat: "Google Chat"
+        case .tools: "Tools"
+        case .home: "Home"
+        case .history: "History"
         case .menuBar: "Menu Bar"
         case .agents: "Agents"
         case .alerts: "Alerts"
@@ -23,6 +29,12 @@ nonisolated enum AppSettingsPane: String, SettingsPane {
         switch self {
         case .general: "gearshape"
         case .appearance: "paintbrush"
+        case .notch: "rectangle.topthird.inset.filled"
+        case .calendar: "calendar"
+        case .chat: "bubble.left.and.bubble.right"
+        case .tools: "wrench.and.screwdriver"
+        case .home: "house"
+        case .history: "chart.bar.xaxis"
         case .menuBar: "menubar.rectangle"
         case .agents: "cpu"
         case .alerts: "bell.badge"
@@ -47,6 +59,12 @@ struct SettingsView: View {
             switch pane {
             case .general: general
             case .appearance: appearance
+            case .notch: NotchSettings()
+            case .calendar: CalendarSettings()
+            case .chat: ChatSettings()
+            case .tools: ToolSettings()
+            case .home: HomeSettings()
+            case .history: HistorySettings()
             case .menuBar: menuBar
             case .agents: agents
             case .alerts: usageAlerts

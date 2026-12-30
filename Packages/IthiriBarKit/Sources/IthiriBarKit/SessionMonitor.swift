@@ -140,7 +140,8 @@ public actor SessionMonitor {
                                 model: context?.model, effort: context?.effort, branch: context?.branch,
                                 appPID: owner(pid),
                                 lastActivity: [file.updatedAt, file.statusUpdatedAt].compactMap { $0 }.max()
-                                    .map { Date(timeIntervalSince1970: $0 / 1000) })
+                                    .map { Date(timeIntervalSince1970: $0 / 1000) },
+                                isWaiting: file.status == "waiting", folder: file.cwd)
         }
     }
 
@@ -198,7 +199,7 @@ public actor SessionMonitor {
                                     contextPercent: state.contextPercent, contextTokens: state.contextTokens,
                                     tokens: state.tokens, model: state.model, effort: state.effort,
                                     branch: session.meta.git?.branch, appPID: owner(process.pid),
-                                    lastActivity: stamp.modified, wasAborted: state.wasAborted)
+                                    lastActivity: stamp.modified, wasAborted: state.wasAborted, folder: session.meta.cwd)
             }
         }
     }

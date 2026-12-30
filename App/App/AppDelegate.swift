@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppDependencies.shared.start()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        AppDependencies.shared.notch.monitor.restore()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

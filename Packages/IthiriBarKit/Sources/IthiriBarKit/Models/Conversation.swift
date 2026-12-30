@@ -9,6 +9,8 @@ public struct Conversation: Identifiable, Hashable, Codable, Sendable {
     public let name: String
     /// The project it is working in.
     public let project: String
+    /// Its folder's whole path: what tells an editor's windows apart.
+    public let folder: String?
     public let isBusy: Bool
     /// It stopped to ask for the user's permission or an answer.
     public let isWaiting: Bool
@@ -39,11 +41,12 @@ public struct Conversation: Identifiable, Hashable, Codable, Sendable {
     public init(agent: Agent, id: String, name: String, project: String, isBusy: Bool, pid: Int,
                 contextPercent: Double? = nil, contextTokens: Int? = nil, tokens: SessionTokens? = nil, model: String? = nil,
                 effort: String? = nil, branch: String? = nil, appPID: Int? = nil, lastActivity: Date? = nil,
-                isWaiting: Bool = false, wasAborted: Bool = false) {
+                isWaiting: Bool = false, wasAborted: Bool = false, folder: String? = nil) {
         self.agent = agent
         self.id = id
         self.name = name
         self.project = project
+        self.folder = folder
         self.isBusy = isBusy
         self.isWaiting = isWaiting
         self.wasAborted = wasAborted
@@ -60,10 +63,11 @@ public struct Conversation: Identifiable, Hashable, Codable, Sendable {
 }
 
 extension Array where Element == Conversation {
-    /// Working sessions come first, and within each group whatever moved last.
+    /// Sessions at work or waiting for the user come first, and within each group whatever moved last.
     public func sortedByActivity() -> [Conversation] {
         sorted { first, second in
-            if first.isBusy != second.isBusy { return first.isBusy }
+            let isFirst = first.isBusy || first.isWaiting
+            if isFirst != (second.isBusy || second.isWaiting) { return isFirst }
             let a = first.lastActivity ?? .distantPast
             let b = second.lastActivity ?? .distantPast
             if a != b { return a > b }

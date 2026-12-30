@@ -1,0 +1,380 @@
+import AppKit
+import SwiftUI
+import IthiriBarKit
+
+/// One thing said out of the closed notch.
+struct NotchMessage: Identifiable {
+    let id = UUID()
+    let icon: AnyView
+    let title: String
+    let detail: String
+    /// The mark at its end and that mark's colour.
+    let symbol: String
+    let color: Color
+    /// What a click does.
+    let action: () -> Void
+}
+
+/// What hangs from the notch, and how large it is.
+@Observable
+final class NotchState {
+    enum Content { case nothing, message(NotchMessage), panel }
+
+    var content = Content.nothing
+    /// The black shape's size: the notch's own while closed.
+    var shape = CGSize.zero
+    var notch = CGSize.zero
+    var isGrown = false
+}
+
+/// The window at the notch. Closed, it is as large as the notch, holds nothing and only
+/// notices the pointer; open, it holds the panel.
+final class NotchPanelController {
+    var isEnabled = false { didSet { if isEnabled != oldValue { place() } } }
+    var opensByPointer = true
+    var root: (() -> AnyView)?
+    var onOpened: (() -> Void)?
+    var onClosed: (() -> Void)?
+
+    private(set) var isOpen = false
+    /// The notch in use, in screen coordinates.
+    private(set) var notch: CGRect?
+    private var screen: NSScreen?
+    /// Opened by a click: it stays when the pointer leaves.
+    private var isPinned = false
+
+    private let state = NotchState()
+    private var panel: NotchWindow?
+    private var messages: [NotchMessage] = []
+    private var isShowingMessage = false
+    private var pointerWait: Task<Void, Never>?
+    private var closing: Task<Void, Never>?
+    private var clickMonitor: Any?
+
+    private static let restBeforeOpening: Duration = .milliseconds(220), restBeforeClosing: Duration = .milliseconds(350)
+    private static let growing: TimeInterval = 0.38, messageTime: TimeInterval = 4
+    static let messageSize = CGSize(width: 350, height: 50)
+
+    init() {
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.place() }
+        }
+    }
+
+    // MARK: Placing
+
+    /// Puts the closed window at the notch of the display that has one, or takes it away.
+    private func place() {
+        let found = isEnabled ? NSScreen.screens.lazy.compactMap { screen in
+            NotchGeometry.notch(screen: screen.frame, safeTop: screen.safeAreaInsets.top, left: screen.auxiliaryTopLeftArea,
+                                right: screen.auxiliaryTopRightArea).map { (screen, $0) }
+        }.first : nil
+        guard found?.1 != notch || found?.0.frame != screen?.frame else { return }
+        shut(animated: false)
+        messages = []
+        (screen, notch) = (found?.0, found?.1)
+        guard let notch else {
+            panel?.orderOut(nil)
+            panel = nil
+            return
+        }
+        state.notch = notch.size
+        state.shape = notch.size
+        if panel == nil { panel = makePanel() }
+        panel?.setFrame(notch, display: true)
+        panel?.orderFrontRegardless()
+    }
+
+    private func makePanel() -> NotchWindow {
+        let panel = NotchWindow(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        // Over the menu bar, as the black of the notch is.
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.isReleasedWhenClosed = false
+        panel.appearance = NSAppearance(named: .darkAqua)
+        // Said outright, the window takes clicks where it is clear too: over the closed notch.
+        panel.ignoresMouseEvents = false
+        panel.setAccessibilityLabel("IthiriBar at the notch")
+        panel.onEscape = { [weak self] in self?.close() }
+        let view = NotchPointerView()
+        view.onPointer = { [weak self] in self?.pointer(isInside: $0) }
+        view.onClick = { [weak self] in self?.clicked() }
+        panel.contentView = view
+        return panel
+    }
+
+    // MARK: Pointer
+
+    private func pointer(isInside: Bool) {
+        pointerWait?.cancel()
+        guard opensByPointer, !isPinned, !isShowingMessage, isInside != isOpen else { return }
+        pointerWait = Task { [weak self] in
+            try? await Task.sleep(for: isInside ? Self.restBeforeOpening : Self.restBeforeClosing)
+            guard !Task.isCancelled, let self, let panel = self.panel else { return }
+            // A point more: at the very top edge the pointer is already outside the frame.
+            let isStillInside = panel.frame.insetBy(dx: 0, dy: -1).contains(NSEvent.mouseLocation)
+            guard isStillInside == isInside else { return }
+            isInside ? self.open(pinned: false) : self.close()
+        }
+    }
+
+    /// A click on the notch, open or closed.
+    func clicked() {
+        pointerWait?.cancel()
+        if isOpen, isPinned { return close() }
+        open(pinned: true)
+    }
+
+    /// Whatever needs the keyboard, or must not go away with the pointer.
+    func pin() {
+        guard isOpen else { return }
+        isPinned = true
+        panel?.takesKeyboard = true
+        panel?.makeKey()
+    }
+
+    // MARK: Opening and closing
+
+    func open(pinned: Bool) {
+        guard let notch, let screen, let panel else { return }
+        if isOpen {
+            if pinned { pin() }
+            return
+        }
+        closing?.cancel()
+        isShowingMessage = false
+        messages = []
+        isOpen = true
+        state.content = .panel
+        state.isGrown = false
+        state.shape = notch.size
+        // As large as it may get, until the page has said how large it is.
+        show(size: CGSize(width: NotchOverview.width, height: screen.frame.height * 0.8))
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            // Clicks in another app only; its own do not come here.
+            Task { @MainActor in self?.close() }
+        }
+        if pinned { pin() }
+        panel.setAccessibilityElement(true)
+        onOpened?()
+    }
+
+    func close() { shut(animated: true) }
+
+    func toggle() { isOpen ? close() : open(pinned: true) }
+
+    private func shut(animated: Bool) {
+        guard isOpen || isShowingMessage else { return }
+        pointerWait?.cancel()
+        let wasOpen = isOpen
+        isOpen = false
+        isPinned = false
+        isShowingMessage = false
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
+        if wasOpen { onClosed?() }
+        panel?.hasShadow = false
+        if panel?.takesKeyboard == true {
+            // Leaving the screen for a moment gives the keyboard back to the app in front.
+            panel?.takesKeyboard = false
+            panel?.orderOut(nil)
+            panel?.orderFrontRegardless()
+        }
+        let moves = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(moves ? .smooth(duration: 0.24) : nil) {
+            state.isGrown = false
+            state.shape = state.notch
+        }
+        closing = Task { [weak self] in
+            if moves { try? await Task.sleep(for: .seconds(0.26)) }
+            guard !Task.isCancelled, let self else { return }
+            self.pointerView?.host = nil
+            self.state.content = .nothing
+            if let notch = self.notch { self.panel?.setFrame(notch, display: true) }
+            self.nextMessage()
+        }
+    }
+
+    private var pointerView: NotchPointerView? { panel?.contentView as? NotchPointerView }
+
+    /// Gives the window its room at once; the shape grows inside it.
+    private func show(size: CGSize) {
+        guard let notch, let screen, let panel else { return }
+        panel.setFrame(NotchGeometry.frame(size: size, notch: notch, screen: screen.frame), display: false)
+        let view = NotchRootView(state: state, page: root ?? { AnyView(EmptyView()) },
+                                 room: CGSize(width: screen.frame.width - 16, height: screen.frame.height - 60)) { [weak self] in self?.measured($0) }
+        let host = NotchHostingView(rootView: view)
+        host.sizingOptions = []
+        pointerView?.host = host
+        panel.orderFrontRegardless()
+    }
+
+    /// What hangs from the notch knows its size, or has changed it.
+    private func measured(_ size: CGSize) {
+        guard isOpen || isShowingMessage, let notch, let screen, let panel, size.height > notch.height else { return }
+        let frame = NotchGeometry.frame(size: size, notch: notch, screen: screen.frame)
+        let isFirst = !state.isGrown
+        if frame != panel.frame { panel.setFrame(frame, display: true) }
+        let moves = isFirst && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(moves ? .spring(duration: Self.growing, bounce: 0.18) : nil) {
+            state.shape = frame.size
+            state.isGrown = true
+        }
+        // The window's own shadow follows the shape, once that stands still.
+        Task { [weak self] in
+            if moves { try? await Task.sleep(for: .seconds(Self.growing + 0.1)) }
+            guard let self, self.isOpen || self.isShowingMessage else { return }
+            panel.hasShadow = true
+            panel.invalidateShadow()
+        }
+    }
+
+    // MARK: Messages
+
+    /// Says it as soon as those before it have been said; false when there is no notch to say
+    /// it from. Nothing covers an open panel: what is new stands in it.
+    @discardableResult
+    func say(_ message: NotchMessage) -> Bool {
+        guard notch != nil else { return false }
+        guard !isOpen else { return true }
+        messages.append(message)
+        if !isShowingMessage { nextMessage() }
+        return true
+    }
+
+    private func nextMessage() {
+        guard !isOpen, !isShowingMessage, !messages.isEmpty, let notch else { return }
+        let message = messages.removeFirst()
+        isShowingMessage = true
+        state.content = .message(message)
+        state.isGrown = false
+        state.shape = notch.size
+        show(size: CGSize(width: Self.messageSize.width, height: notch.height + Self.messageSize.height))
+        NSAccessibility.post(element: panel as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: "\(message.title). \(message.detail)", .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        closing?.cancel()
+        closing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.messageTime))
+            // It waits for a pointer that rests on it.
+            while !Task.isCancelled, let panel = self?.panel, self?.isShowingMessage == true, panel.frame.contains(NSEvent.mouseLocation) {
+                try? await Task.sleep(for: .seconds(0.5))
+            }
+            guard !Task.isCancelled, let self, self.isShowingMessage else { return }
+            self.close()
+        }
+    }
+
+    func messageClicked(_ message: NotchMessage) {
+        close()
+        message.action()
+    }
+}
+
+/// Takes the keyboard only when it was opened by a click, and never makes the app active.
+private final class NotchWindow: NSPanel {
+    var takesKeyboard = false
+    var onEscape: (() -> Void)?
+    override var canBecomeKey: Bool { takesKeyboard }
+    override var canBecomeMain: Bool { false }
+    override func cancelOperation(_ sender: Any?) { onEscape?() }
+    /// macOS keeps windows out of the menu bar; this one belongs there.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+/// The first click does something, though the app is not the active one.
+private final class NotchHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// Notices the pointer over the whole window, and holds what is in it.
+private final class NotchPointerView: NSView {
+    var onPointer: ((Bool) -> Void)?
+    var onClick: (() -> Void)?
+    var host: NSView? {
+        didSet {
+            oldValue?.removeFromSuperview()
+            guard let host else { return }
+            host.frame = bounds
+            host.autoresizingMask = [.width, .height]
+            addSubview(host)
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { onPointer?(true) }
+    override func mouseExited(with event: NSEvent) { onPointer?(false) }
+    override func mouseDown(with event: NSEvent) { if host == nil { onClick?() } }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+// MARK: - Drawing
+
+/// Black, straight at the top where it meets the edge of the display.
+struct NotchShape: Shape {
+    var radius: CGFloat
+    func path(in rect: CGRect) -> Path {
+        UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous).path(in: rect)
+    }
+}
+
+/// The black shape growing out of the notch, with the panel or a message in it.
+private struct NotchRootView: View {
+    let state: NotchState
+    let page: () -> AnyView
+    /// The most the display has room for.
+    let room: CGSize
+    let onSize: (CGSize) -> Void
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Group {
+                switch state.content {
+                case .nothing: EmptyView()
+                case .panel: page().frame(width: min(NotchOverview.width, room.width)).frame(maxHeight: room.height).fixedSize(horizontal: false, vertical: true)
+                case .message(let message): NotchMessageView(message: message, notch: state.notch)
+                }
+            }
+            .onGeometryChange(for: CGSize.self, of: \.size, action: onSize)
+            .opacity(state.isGrown ? 1 : 0)
+        }
+        .frame(width: state.shape.width, height: state.shape.height, alignment: .top)
+        .background(.black)
+        .clipShape(NotchShape(radius: state.isGrown ? 26 : 9))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea()
+    }
+}
+
+struct NotchMessageView: View {
+    let message: NotchMessage
+    let notch: CGSize
+
+    var body: some View {
+        Button { AppDependencies.shared.notch.panel.messageClicked(message) } label: {
+            HStack(spacing: 12) {
+                message.icon.frame(width: 22, height: 22)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(message.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    Text(message.detail).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.64))
+                }
+                .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: message.symbol).font(.system(size: 17)).foregroundStyle(message.color)
+            }
+            .padding(.horizontal, 20)
+            .frame(width: NotchPanelController.messageSize.width, height: NotchPanelController.messageSize.height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, notch.height)
+        .accessibilityElement(children: .combine)
+    }
+}

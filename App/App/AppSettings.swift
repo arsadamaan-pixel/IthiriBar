@@ -26,6 +26,20 @@ final class AppSettings {
         static let notifiesBack = "notifiesBack"
         static let alertWindows = "usageAlertWindows"
         static let alertThresholds = "usageAlertThresholds"
+        static let notch = "notchEnabled"
+        static let notchPointer = "notchOpensByPointer"
+        static let notchSign = "notchShowsSign"
+        static let tellsFinished = "notchTellsFinished"
+        static let tellsWaiting = "notchTellsWaiting"
+        static let forecast = "showsForecast"
+        static let calendar = "calendarEnabled"
+        static let hiddenCalendars = "hiddenCalendars"
+        static let tools = "notchTools"
+        static let homeAddresses = "homeAddresses"
+        static let homeMessages = "homeMessages"
+        static let shortcut = "panelShortcut"
+        static let chatMessages = "chatMessages"
+        static let chatHidesText = "chatHidesText"
     }
 
     private let defaults: UserDefaults
@@ -228,8 +242,68 @@ final class AppSettings {
         alertThresholds = marks.sorted()
     }
 
+    // MARK: Notch
+
+    /// The panel that hangs from the notch, beside the menu bar item and the Dock.
+    var notchEnabled: Bool { didSet { defaults.set(notchEnabled, forKey: Keys.notch) } }
+    /// Resting the pointer on the notch opens it; a click always does.
+    var notchOpensByPointer: Bool { didSet { defaults.set(notchOpensByPointer, forKey: Keys.notchPointer) } }
+    /// The agent at work and its limits beside the closed notch.
+    var notchShowsSign: Bool { didSet { defaults.set(notchShowsSign, forKey: Keys.notchSign) } }
+    var notchTellsFinished: Bool { didSet { defaults.set(notchTellsFinished, forKey: Keys.tellsFinished) } }
+    var notchTellsWaiting: Bool { didSet { defaults.set(notchTellsWaiting, forKey: Keys.tellsWaiting) } }
+    var showsForecast: Bool { didSet { defaults.set(showsForecast, forKey: Keys.forecast) } }
+
+    /// Off until the user turns it on: only then macOS is asked for access.
+    var calendarEnabled: Bool { didSet { defaults.set(calendarEnabled, forKey: Keys.calendar) } }
+    /// Stored as exclusions, so a new calendar is shown.
+    var hiddenCalendars: Set<String> { didSet { defaults.set(Array(hiddenCalendars), forKey: Keys.hiddenCalendars) } }
+
+    enum Tool: String, CaseIterable {
+        case tailscale, windows, lid, monitor
+
+        var title: String {
+            switch self {
+            case .tailscale: "Tailscale"
+            case .windows: "Windows (Loop)"
+            case .lid: "Lid closed"
+            case .monitor: "Monitor brightness"
+            }
+        }
+    }
+
+    /// The tools in the panel's last row, in `Tool`'s order.
+    var tools: [Tool] { didSet { defaults.set(tools.map(\.rawValue), forKey: Keys.tools) } }
+
+    func setTool(_ tool: Tool, _ on: Bool) { tools = Tool.allCases.filter { $0 == tool ? on : tools.contains($0) } }
+
+    /// Where the user's home answers: at home, then on the way. Empty ones are left out.
+    var homeAddresses: [String] { didSet { defaults.set(homeAddresses, forKey: Keys.homeAddresses) } }
+    var homeMessages: Bool { didSet { defaults.set(homeMessages, forKey: Keys.homeMessages) } }
+
+    /// Opens and closes the panel from any app. None until the user chooses one.
+    var shortcut: Shortcut? { didSet { defaults.set(shortcut.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.shortcut) } }
+
+    var chatMessages: Bool { didSet { defaults.set(chatMessages, forKey: Keys.chatMessages) } }
+    /// Only the account is named, not who wrote or what.
+    var chatHidesText: Bool { didSet { defaults.set(chatHidesText, forKey: Keys.chatHidesText) } }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        notchEnabled = defaults.object(forKey: Keys.notch) as? Bool ?? true
+        notchOpensByPointer = defaults.object(forKey: Keys.notchPointer) as? Bool ?? true
+        notchShowsSign = defaults.bool(forKey: Keys.notchSign)
+        notchTellsFinished = defaults.object(forKey: Keys.tellsFinished) as? Bool ?? true
+        notchTellsWaiting = defaults.object(forKey: Keys.tellsWaiting) as? Bool ?? true
+        showsForecast = defaults.object(forKey: Keys.forecast) as? Bool ?? true
+        calendarEnabled = defaults.bool(forKey: Keys.calendar)
+        hiddenCalendars = Set(defaults.stringArray(forKey: Keys.hiddenCalendars) ?? [])
+        tools = (defaults.stringArray(forKey: Keys.tools) ?? []).compactMap(Tool.init(rawValue:))
+        homeAddresses = defaults.stringArray(forKey: Keys.homeAddresses) ?? []
+        shortcut = defaults.data(forKey: Keys.shortcut).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+        chatMessages = defaults.object(forKey: Keys.chatMessages) as? Bool ?? true
+        chatHidesText = defaults.bool(forKey: Keys.chatHidesText)
+        homeMessages = defaults.object(forKey: Keys.homeMessages) as? Bool ?? true
         gaugeEnabled = defaults.object(forKey: Keys.gauge) as? Bool ?? true
         gaugeShowsName = defaults.bool(forKey: Keys.gaugeName)
         presence = defaults.string(forKey: Keys.presence).flatMap(Presence.init(rawValue:)) ?? .menuBar

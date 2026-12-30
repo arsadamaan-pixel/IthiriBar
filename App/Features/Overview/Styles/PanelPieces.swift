@@ -31,6 +31,11 @@ extension Conversation {
         appPID.flatMap { NSRunningApplication(processIdentifier: pid_t($0)) }
     }
 
+    /// What it is doing, never by colour alone.
+    var stateText: String { isWaiting ? "Needs you" : isBusy ? "Working" : "Idle" }
+    var stateSymbol: String { isWaiting ? "hand.raised.fill" : isBusy ? "circle.fill" : "circle" }
+    func stateColor(_ ink: OrbitInk) -> Color { isWaiting ? ink.level(.warm) : isBusy ? ink.level(.calm) : ink.secondary }
+
     var contextText: String {
         guard let contextTokens else { return "" }
         let share = contextPercent.map { " \u{00B7} \(Format.percent($0))" } ?? ""
@@ -43,6 +48,7 @@ struct LimitSpeech: ViewModifier {
     let limit: UsageLimit
     let now: Date
     @Binding var showsClock: Bool
+    var forecast: Date?
 
     func body(content: Content) -> some View {
         let isNew = limit.hasRolledOver(by: now)
@@ -50,7 +56,7 @@ struct LimitSpeech: ViewModifier {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(limit.title)
-            .accessibilityValue(isNew ? "new window started" : "\(Format.percent(limit.percentUsed)) used, \(reset)")
+            .accessibilityValue(isNew ? "new window started" : "\(Format.percent(limit.percentUsed)) used, \(reset)" + (forecast.map { ", forecast: full in about \(Format.short($0.timeIntervalSince(now)))" } ?? ""))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { showsClock.toggle() }
             .tip(limit.fullName.map { "\($0) \u{00B7} \(limit.title)" } ?? limit.title,
@@ -66,7 +72,7 @@ struct SessionSpeech: ViewModifier {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("\(session.agent.title) session, \(session.project), \(session.isBusy ? "working" : "idle")")
+            .accessibilityLabel("\(session.agent.title) session, \(session.project), \(session.stateText.lowercased())")
             .accessibilityValue([Conversation.modelLine(session.model, session.effort), session.tokens.map { "\($0.total) tokens" }, session.contextText]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
             .tip(session.tokens.map { "\($0.total.formatted()) tokens, \($0.cached.formatted()) of them from cache" },
@@ -180,11 +186,12 @@ struct ProviderLine: View {
 struct CompactSession: View {
     let session: Conversation
     let ink: OrbitInk
+    var onOpen: (Conversation) -> Void = { SessionWindow.open($0) }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button { session.app?.activate() } label: {
+        Button { onOpen(session) } label: {
             HStack(alignment: .top, spacing: 8) {
                 AgentGlyph(agent: session.agent, size: 14).foregroundStyle(ink.agent(session.agent)).padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
@@ -204,10 +211,10 @@ struct CompactSession: View {
                             .font(.system(size: 11)).foregroundStyle(ink.secondary)
                     }
                     HStack(spacing: 4) {
-                        Image(systemName: session.isBusy ? "circle.fill" : "circle").font(.system(size: 6))
-                        Text(session.isBusy ? "Working" : "Idle").font(.system(size: 11))
+                        Image(systemName: session.stateSymbol).font(.system(size: session.isWaiting ? 9 : 6))
+                        Text(session.stateText).font(.system(size: 11))
                     }
-                    .foregroundStyle(session.isBusy ? ink.level(.calm) : ink.secondary)
+                    .foregroundStyle(session.stateColor(ink))
                 }
                 .fixedSize()
             }

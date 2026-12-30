@@ -14,6 +14,6 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns LICENSE LICENSE-third-party "$app/Contents/Resources/"
 rm -rf "$app/Contents/Resources/logos"
 if [ -d Resources/logos ]; then cp -R Resources/logos "$app/Contents/Resources/"; fi
-codesign --force --sign - --options runtime "$app"
+codesign --force --sign - --options runtime --entitlements Resources/IthiriBar.entitlements "$app"
 codesign --verify --strict "$app"
 echo "Built $app"

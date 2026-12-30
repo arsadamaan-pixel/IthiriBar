@@ -14,6 +14,9 @@ final class AppDependencies {
     let status: StatusModel
     let notifier = Notifier()
     let lid = LidSwitch()
+    let notch: NotchCoordinator
+    let history = HistoryKeeper()
+    private let hotKey = HotKey()
     /// Which marks each window has been announced at; kept across launches.
     let usageAlerts = UsageAlerts()
     /// Where each panel is: the popover and the Dock window keep their own place, so
@@ -35,6 +38,7 @@ final class AppDependencies {
         model = AgentsModel()
         status = StatusModel()
         statusItem = StatusItemController()
+        notch = NotchCoordinator(settings: settings, model: model, notifier: notifier)
         let settings = settings, loginItem = loginItem, model = model, status = status
         let windowNavigation = windowNavigation
         dockWindow = PanelWindowController(title: "IthiriBar", minimumSize: NSSize(width: 330, height: 300)) {
@@ -78,6 +82,20 @@ final class AppDependencies {
             model.refresh(.popoverOpened)
             status.refresh(.popoverOpened)
         }
+        let notch = notch
+        notch.panel.root = {
+            AnyView(NotchPage(notch: notch).environment(model).environment(status).environment(settings))
+        }
+        notch.panel.onOpened = { [weak self] in
+            self?.panelVisibilityChanged()
+            notch.opened()
+            model.refresh(.popoverOpened)
+            status.refresh(.popoverOpened)
+        }
+        notch.panel.onClosed = { [weak self] in
+            self?.panelVisibilityChanged()
+            notch.closed()
+        }
         statusItem.onPanelClosed = { [weak self] in
             self?.dockAnchor.release()
             self?.panelVisibilityChanged()
@@ -105,10 +123,10 @@ final class AppDependencies {
         notifier.post(transition, for: agent, status: reading)
     }
 
-    /// The panel is "on screen" while either the popover or the Dock window shows it; the
+    /// The panel is "on screen" while the popover, the Dock window or the notch shows it; the
     /// model reads faster then.
     private func panelVisibilityChanged() {
-        model.isPopoverVisible = statusItem.isPopoverShown || dockWindow.isVisible
+        model.isPopoverVisible = statusItem.isPopoverShown || dockWindow.isVisible || notch.panel.isOpen
     }
 
     /// A click on the app's icon in the Dock: the popover, hanging off that icon, as the
@@ -162,9 +180,24 @@ final class AppDependencies {
         observeLid()
         loginItem.refresh()
         lid.start()
+        notch.start()
+        hotKey.onPress = { [weak self] in self?.togglePanel() }
+        if !hotKey.set(settings.shortcut) { Log.app.notice("the shortcut is taken by another app") }
         model.start()
         status.start()
         Log.app.notice("IthiriBar started")
+    }
+
+    /// False when macOS refuses it; the old one then stays.
+    func setShortcut(_ shortcut: Shortcut?) -> Bool {
+        guard hotKey.set(shortcut) else { return false }
+        settings.shortcut = shortcut
+        return true
+    }
+
+    private func togglePanel() {
+        if notch.panel.notch != nil { return notch.panel.toggle() }
+        if statusItem.isInstalled { statusItem.togglePopover() } else { showPanel() }
     }
 
     /// That the Mac will not sleep must be seen without opening anything.
@@ -244,6 +277,7 @@ final class AppDependencies {
         }
         guard !sample else { return }
         let now = Date()
+        history.record(snapshot.limits.filter { !snapshot.isStale($0.agent, at: now) })
         for alert in usageAlerts.observe(snapshot.limits.filter { !snapshot.isStale($0.agent, at: now) }, watching: Set(windows), thresholds: thresholds, now: now) {
             notifier.post(alert, now: now)
         }

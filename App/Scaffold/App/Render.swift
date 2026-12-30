@@ -17,6 +17,17 @@ enum Render {
             }
             save(panels(.sample, route: .status(.claude)), scheme, to: folder.appending(path: "status-\(name).png"))
         }
+        for (state, extras, snapshot) in notchStates {
+            save(notch(extras, snapshot), .dark, to: folder.appending(path: "notch-\(state).png"))
+        }
+        let sign = SignView(frame: NSRect(x: 0, y: 0, width: 353, height: 32))
+        sign.show(.agent(.claude, short: .init(name: "5h", value: "23%", detail: "4h 41m", color: .white),
+                         weekly: .init(name: "Week", value: "91%", detail: "3d 12h", color: Palette.nsColor(.hot, dark: true))))
+        save(sign, to: folder.appending(path: "notch-sign.png"))
+        let message = NotchMessage(icon: AnyView(AgentGlyph(agent: .claude, size: 20).foregroundStyle(Palette.agent(.claude, .dark))), title: "Claude is done",
+                                   detail: "Build the live session reader", symbol: "checkmark.circle.fill", color: Palette.color(.calm, .dark)) {}
+        save(NotchMessageView(message: message, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
+             to: folder.appending(path: "notch-message.png"))
         save(AppIcon(), .dark, to: folder.appending(path: "icon.png"))
         let turns = VStack(alignment: .leading, spacing: 8) {
             ForEach([false, true], id: \.self) { showsName in
@@ -42,6 +53,47 @@ enum Render {
                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
         }
+    }
+
+    private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot) -> some View {
+        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, lid: LidSwitch()),
+                      extras: extras, notch: CGSize(width: 185, height: 32))
+            .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
+            .background(.black, in: NotchShape(radius: 26))
+    }
+
+    /// The notch panel with nothing turned on, with everything, and with all of it failing.
+    private static var notchStates: [(String, NotchExtras, Snapshot)] {
+        let now = Date(), plain = NotchExtras(addresses: .choose(from: [("en0", "192.168.1.24"), ("utun4", "100.101.102.103")], preferred: ["en0"]))
+        func event(_ title: String, _ hours: Double, _ length: Double, _ account: String, allDay: Bool = false, link: String? = nil) -> AgendaEvent {
+            let start = now.addingTimeInterval(hours * 3600)
+            return AgendaEvent(id: title, title: title, start: start, end: start.addingTimeInterval(length * 3600), isAllDay: allDay,
+                               account: account, calendarID: account, link: link.flatMap(URL.init(string:)))
+        }
+        func decode<T: Decodable>(_ json: String) -> T { try! JSONDecoder().decode(T.self, from: Data(json.utf8)) }
+        var full = plain
+        full.agenda = Agenda(events: [event("Design review", 0.41, 0.75, "Google", link: "https://meet.google.com/abc"), event("Weekly planning", 3, 1, "Google"),
+                                      event("Family dinner", 26, 2, "Apple"), event("Holiday", 48, 24, "Apple", allDay: true), event("Dentist", 60, 1, "Google")],
+                             now: now, calendar: .current)
+        full.look = { ($0.account, $0.account == "Google" ? Palette.agent(.geminiApp, .dark) : .purple) }
+        let work = UUID(), own = UUID()
+        full.chat = .init(accounts: [.init(id: work, name: "Work", state: .ready, unread: 2), .init(id: own, name: "Private", state: .ready, unread: nil)],
+                          lines: [.init(id: UUID(), account: work, title: "Maya", text: "Can you look at the draft?", at: now.addingTimeInterval(-300)),
+                                  .init(id: UUID(), account: own, title: "Sam", text: "Thanks, see you Friday", at: now.addingTimeInterval(-2400))])
+        let rooms = [("Bedroom", 0, 0, 60, 60), ("Office", 126, 0, 60, 60), ("Kitchen", 60, 0, 66, 50), ("Living", 60, 50, 66, 70), ("Bath", 0, 60, 60, 60), ("Hall", 126, 60, 60, 60)]
+            .map { "{\"name\":\"\($0.0)\",\"x\":\($0.1),\"y\":\($0.2),\"width\":\($0.3),\"depth\":\($0.4),\"lights\":[\"\($0.0)\"]}" }.joined(separator: ",")
+        let week = [100, 100, 100, 100, 0, 14, 100].enumerated().map { "{\"date\":\"2026-01-0\($0 + 1)\",\"pct\":\($1)}" }.joined(separator: ",")
+        full.home = .init(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"),
+                          lights: decode("{\"on\":[\"Kitchen\",\"Hall\"],\"fan\":1}"), week: decode("{\"days\":[\(week)],\"uptimePercent\":73}"), rooms: decode("[\(rooms)]"))
+        let status = TailscaleStatus(data: Data("{\"BackendState\":\"Running\",\"Self\":{\"HostName\":\"mac\",\"Online\":true},\"Peer\":{\"a\":{\"HostName\":\"server\",\"Online\":true},\"b\":{\"HostName\":\"phone\",\"Online\":true}}}".utf8))!
+        full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isInstalled: true) { _ in }, .lid,
+                      .monitor([.init(id: 1, name: "Monitor", brightness: 0.7, isSoftware: false)]) { _, _ in }]
+        var broken = NotchExtras()
+        broken.agenda = Agenda(events: [], now: now, calendar: .current)
+        broken.chat = .init(accounts: [.init(id: work, name: "Work", state: .signedOut, unread: nil), .init(id: own, name: "Private", state: .unavailable, unread: nil)], lines: [])
+        broken.home = .init(reach: .notReached, status: nil, lights: nil, week: nil, rooms: nil)
+        broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isInstalled: false) { _ in }, .monitor([]) { _, _ in }]
+        return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1), ("hard", plain, states.first { $0.0 == "hard" }!.1)]
     }
 
     /// What the sample does not show: old figures, no figures, fewer providers, and limits
@@ -72,6 +124,12 @@ enum Render {
         ]
         hard.lastModels[.geminiApp] = "Gemini 3.5 Pro Thinking Experimental \u{00B7} high"
         return [("stale", stale), ("signedout", signedOut), ("three", .sample), ("hard", hard)]
+    }
+
+    private static func save(_ view: NSView, to file: URL) {
+        guard let picture = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: picture)
+        try? picture.representation(using: .png, properties: [:])?.write(to: file)
     }
 
     private static func save(_ view: some View, _ scheme: ColorScheme, to file: URL) {

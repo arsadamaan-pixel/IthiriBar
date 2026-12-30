@@ -16,6 +16,9 @@ struct ProviderTests {
         #expect(ResetTime.parse("13:05 AM", zone: zurich, now: now) == nil)
         // Eleven minutes past: tomorrow's is not this window's.
         #expect(ResetTime.parse("12:49 PM", zone: zurich, now: now, within: 5 * 3600) == nil)
+        // As Claude writes a reset that falls in the next year (seen on 2026-12-30).
+        #expect(ResetTime.parse("Jan 5, 2027 at 9am", zone: zurich, now: now, within: 7 * 86400) == ISODate.parse("2027-01-05T08:00:00Z"))
+        #expect(ResetTime.parse("Jan 5, 2026 at 9am", zone: zurich, now: now) == nil)
         #expect(ResetTime.parse("soon", zone: zurich, now: now) == nil)
     }
 
@@ -144,6 +147,12 @@ struct SessionMonitorTests {
         #expect(codex.tokens == SessionTokens(total: 450, cached: 300))
         #expect(codex.appPID == 1201)
         #expect(await monitor.read(agents: [.claude]).count == 1)
+        // As Claude Code writes it while it asks for permission (seen on 2026-12-30).
+        _ = try write(#"{"pid":101,"sessionId":"s1","cwd":"/Users/me/demo app","status":"waiting","waitingFor":"permission prompt"}"#, ".claude/sessions/101.json")
+        let waiting = try #require(await monitor.read(agents: [.claude]).first)
+        #expect(waiting.isWaiting && !waiting.isBusy && waiting.folder == "/Users/me/demo app")
+        _ = try write(#"{"pid":101,"sessionId":"s1","status":"something new"}"#, ".claude/sessions/101.json")
+        #expect(await monitor.read(agents: [.claude]).first?.isWaiting == false)
     }
 
     @Test func theLastModelIsTheNewestRecordsOwnAndGeminiAppConversationsAreItsOwn() async throws {

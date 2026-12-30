@@ -11,6 +11,9 @@
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>IthiriBar shows your next meeting and coming events at the notch. It only reads them, and they stay on this Mac.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>IthiriBar asks your own smart home server whether your home works, at the address you entered in Settings.</string>
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>LSUIElement</key><true/>
 	<key>NSHumanReadableCopyright</key><string>Portions © 2026 GreatPixels, MIT License.</string>
 	<key>CFBundleURLTypes</key>

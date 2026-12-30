@@ -209,7 +209,7 @@ private struct LidRow: View {
     }
 }
 
-private struct OrbitButton: View {
+struct OrbitButton: View {
     let symbol: String
     let label: String
     let ink: OrbitInk
@@ -237,7 +237,7 @@ private struct OrbitButton: View {
 }
 
 /// "Live" and the line that proves it.
-private struct LiveSign: View {
+struct LiveSign: View {
     let sessionsReadAt: () -> Date?
     let animates: Bool
     let ink: OrbitInk
@@ -432,7 +432,7 @@ private struct OrbitSessionCard: View {
 
     var body: some View {
         let accent = Palette.agent(session.agent, scheme)
-        Button { session.app?.activate() } label: {
+        Button { SessionWindow.open(session) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
                     AgentGlyph(agent: session.agent, size: 12).foregroundStyle(accent)
@@ -440,14 +440,14 @@ private struct OrbitSessionCard: View {
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(ink.primary).lineLimit(1)
                     Spacer(minLength: 8)
                     Label {
-                        Text(session.isBusy ? "Working" : "Idle")
+                        Text(session.stateText)
                     } icon: {
-                        Image(systemName: session.isBusy ? "circle.fill" : "circle")
+                        Image(systemName: session.stateSymbol)
                             .font(.system(size: 6))
                             .symbolEffect(.pulse, options: .repeat(.continuous), isActive: session.isBusy && !reduceMotion)
                     }
                     .labelStyle(OrbitStateLabel())
-                    .foregroundStyle(session.isBusy ? Palette.color(.calm, scheme) : ink.secondary)
+                    .foregroundStyle(session.stateColor(ink))
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if let tokens = session.tokens {

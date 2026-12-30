@@ -1,0 +1,291 @@
+import SwiftUI
+import IthiriBarKit
+
+/// A tool in the panel's last row, with what it shows and what it can do.
+enum NotchTool: Identifiable {
+    struct Tailscale {
+        let state: TailscaleTool.State
+        let problem: String?
+        var connect: () -> Void = {}
+        var disconnect: () -> Void = {}
+        var setExitNode: (String?) -> Void = { _ in }
+        var openApp: () -> Void = {}
+    }
+
+    struct Monitor: Identifiable {
+        let id: UInt32
+        let name: String
+        let brightness: Double
+        let isSoftware: Bool
+    }
+
+    case tailscale(Tailscale)
+    case windows(isInstalled: Bool, move: (WindowTool.Move) -> Void)
+    case lid
+    case monitor([Monitor], set: (UInt32, Double) -> Void)
+
+    var id: Int {
+        switch self {
+        case .tailscale: 0
+        case .windows: 1
+        case .lid: 2
+        case .monitor: 3
+        }
+    }
+}
+
+struct NotchToolsRow: View {
+    let tools: [NotchTool]
+    let lid: LidSwitch?
+    @Binding var showsDevices: Bool
+    let ink: OrbitInk
+
+    private var tailscale: NotchTool.Tailscale? {
+        for case .tailscale(let value) in tools { return value }
+        return nil
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(tools) { tool in
+                    switch tool {
+                    case .tailscale(let value): tailscaleTile(value)
+                    case .windows(let isInstalled, let move): windowsTile(isInstalled, move)
+                    case .lid: if let lid { LidTile(lid: lid, ink: ink) }
+                    case .monitor(let displays, let set): monitorTile(displays, set)
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if showsDevices, let tailscale, case .ready(let status) = tailscale.state {
+                TailscaleDevices(tool: tailscale, status: status, ink: ink)
+            }
+        }
+    }
+
+    // MARK: Tiles
+
+    @ViewBuilder
+    private func tailscaleTile(_ tool: NotchTool.Tailscale) -> some View {
+        let (note, text, color): (String, String, Color) = switch tool.state {
+        case .missing: ("", "Not installed", ink.secondary)
+        case .reading: ("", "Reading\u{2026}", ink.secondary)
+        case .failed: ("Failed", "It did not answer", ink.level(.warm))
+        case .ready(let status):
+            switch status.state {
+            case .connected: ("Connected", { "\($0) other device\($0 == 1 ? "" : "s") online" }(status.devices.filter { $0.isOnline && !$0.isSelf }.count), ink.level(.calm))
+            case .stopped: ("Off", "Not connected", ink.secondary)
+            case .signedOut: ("Signed out", "Needs a sign-in", ink.level(.warm))
+            case .other(let word): (word, "", ink.secondary)
+            }
+        }
+        NotchTile(title: "Tailscale", symbol: "circle.grid.3x3.fill", note: note, noteColor: color, ink: ink) {
+            HStack {
+                Text(tool.problem ?? text).lineLimit(2)
+                Spacer(minLength: 4)
+                if case .ready(let status) = tool.state {
+                    switch status.state {
+                    case .connected:
+                        Button { showsDevices.toggle() } label: {
+                            Image(systemName: showsDevices ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold))
+                                .frame(width: 26, height: 24).background(.white.opacity(0.1), in: Capsule()).contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(showsDevices ? "Hide the devices" : "Show the devices")
+                    case .stopped: NotchPill(title: "Connect", action: tool.connect)
+                    case .signedOut: NotchPill(title: "Open", action: tool.openApp)
+                    case .other: EmptyView()
+                    }
+                }
+            }
+        }
+    }
+
+    private func windowsTile(_ isInstalled: Bool, _ move: @escaping (WindowTool.Move) -> Void) -> some View {
+        NotchTile(title: "Windows", symbol: "macwindow", note: isInstalled ? "Loop" : "", noteColor: ink.secondary, ink: ink) {
+            if isInstalled {
+                HStack(spacing: 6) {
+                    ForEach(WindowTool.Move.allCases, id: \.self) { way in
+                        Button { move(way) } label: {
+                            Image(systemName: way.symbol).font(.system(size: 13)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).tip(way.title).accessibilityLabel(way.title)
+                    }
+                }
+            } else {
+                Text("Loop is not installed").foregroundStyle(ink.secondary)
+            }
+        }
+    }
+
+    private func monitorTile(_ displays: [NotchTool.Monitor], _ set: @escaping (UInt32, Double) -> Void) -> some View {
+        NotchTile(title: "Monitor", symbol: "display", note: displays.count == 1 ? Format.percent(displays[0].brightness * 100) : "", noteColor: ink.secondary, ink: ink) {
+            if displays.isEmpty {
+                Text("No external monitor").foregroundStyle(ink.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(displays) { display in
+                        if displays.count > 1 { Text(display.name).font(.system(size: 10.5)).foregroundStyle(ink.secondary).lineLimit(1) }
+                        HStack(spacing: 7) {
+                            Image(systemName: "sun.min").foregroundStyle(ink.secondary)
+                            Slider(value: Binding(get: { display.brightness }, set: { set(display.id, $0) }), in: 0...1)
+                                .controlSize(.small).tint(.white).accessibilityLabel("Brightness of \(display.name)")
+                            Image(systemName: "sun.max").foregroundStyle(ink.secondary)
+                        }
+                        if display.isSoftware { Text("software dimming").font(.system(size: 10)).foregroundStyle(ink.secondary) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct LidTile: View {
+    let lid: LidSwitch
+    let ink: OrbitInk
+
+    var body: some View {
+        NotchTile(title: "Lid closed", symbol: "laptopcomputer", note: lid.isOn ? "On" : "Off", noteColor: lid.isOn ? ink.level(.warm) : ink.secondary, ink: ink) {
+            HStack {
+                Text(lid.note ?? (lid.isOn ? "Keeps working" : "Sleeps")).lineLimit(2)
+                Spacer(minLength: 4)
+                Toggle("Keep working with the lid closed", isOn: Binding(get: { lid.isOn }, set: { lid.set($0) }))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm))
+            }
+        }
+    }
+}
+
+/// The name and state of a tool, then its controls.
+private struct NotchTile<Content: View>: View {
+    let title: String
+    let symbol: String
+    let note: String
+    let noteColor: Color
+    let ink: OrbitInk
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 11)).frame(width: 16)
+                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Spacer(minLength: 4)
+                Text(note).font(.system(size: 11)).foregroundStyle(noteColor)
+            }
+            .lineLimit(1)
+            content.font(.system(size: 11.5)).frame(minHeight: 26)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .notchCard()
+    }
+}
+
+struct NotchPill: View {
+    let title: String
+    var isStrong = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 11.5, weight: .medium)).foregroundStyle(isStrong ? .black : .white).fixedSize()
+                .padding(.horizontal, 11).padding(.vertical, 5)
+                .background(isStrong ? AnyShapeStyle(NotchOverview.ink.level(.warm)) : AnyShapeStyle(.white.opacity(0.13)), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The devices of the tailnet: copy an address, choose the exit node, disconnect. What can
+/// break a remote connection is asked twice.
+private struct TailscaleDevices: View {
+    let tool: NotchTool.Tailscale
+    let status: TailscaleStatus
+    let ink: OrbitInk
+
+    private enum Wish: Equatable { case disconnect, exitNode(String?, name: String) }
+    @State private var wish: Wish?
+    @State private var copied: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                if let wish {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ink.level(.warm))
+                    Text("\(question(wish)) Remote connections to and from this Mac may break.").foregroundStyle(ink.primary)
+                    Spacer()
+                    NotchPill(title: "Cancel") { self.wish = nil }
+                    NotchPill(title: confirm(wish), isStrong: true) {
+                        switch wish {
+                        case .disconnect: tool.disconnect()
+                        case .exitNode(let address, _): tool.setExitNode(address)
+                        }
+                        self.wish = nil
+                    }
+                } else {
+                    Text("Devices").font(.system(size: 12.5, weight: .semibold))
+                    Spacer()
+                    if let exit = status.devices.first(where: \.isExitNode) {
+                        Text("Exit node: \(exit.name)").foregroundStyle(ink.secondary)
+                        NotchPill(title: "Stop using it") { self.wish = .exitNode(nil, name: exit.name) }
+                    }
+                    NotchPill(title: "Disconnect\u{2026}") { self.wish = .disconnect }
+                }
+            }
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 6) {
+                    ForEach(Array(status.devices.enumerated()), id: \.offset) { _, device in row(device) }
+                }
+            }
+            .frame(height: CGFloat(min(4, (status.devices.count + 1) / 2)) * 34)
+        }
+        .font(.system(size: 11.5))
+        .notchCard()
+    }
+
+    private func question(_ wish: Wish) -> String {
+        switch wish {
+        case .disconnect: "Disconnect Tailscale?"
+        case .exitNode(nil, let name): "Stop using \(name) as exit node?"
+        case .exitNode(_, let name): "Send all traffic through \(name)?"
+        }
+    }
+
+    private func confirm(_ wish: Wish) -> String {
+        switch wish {
+        case .disconnect: "Disconnect"
+        case .exitNode(nil, _): "Stop"
+        case .exitNode: "Use it"
+        }
+    }
+
+    private func row(_ device: TailscaleStatus.Device) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: device.isOnline ? "circle.fill" : "circle").font(.system(size: 6)).foregroundStyle(device.isOnline ? ink.level(.calm) : ink.secondary)
+                .accessibilityLabel(device.isOnline ? "online" : "offline")
+            Text(device.name + (device.isSelf ? " (this Mac)" : "")).lineLimit(1)
+            Spacer(minLength: 4)
+            if device.offersExitNode, !device.isSelf, !device.isExitNode, device.isOnline, let address = device.address {
+                Button("Exit node") { wish = .exitNode(address, name: device.name) }.buttonStyle(.plain).foregroundStyle(ink.secondary)
+            }
+            if let address = device.address {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(address, forType: .string)
+                    copied = address
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        if copied == address { copied = nil }
+                    }
+                } label: {
+                    Text(copied == address ? "Copied" : address).monospacedDigit().foregroundStyle(copied == address ? ink.level(.calm) : ink.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Copy \(address)")
+            }
+        }
+        .padding(.horizontal, 9).frame(height: 28)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+    }
+}

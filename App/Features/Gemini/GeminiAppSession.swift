@@ -129,16 +129,7 @@ final class GeminiAppSession: NSObject, WKNavigationDelegate, WKUIDelegate, NSWi
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         if action.targetFrame?.isMainFrame == false { return ["https", "about", "blob"].contains(url.scheme) ? .allow : .cancel }
-        return Self.isGoogle(url) ? .allow : .cancel
-    }
-
-    /// Google's own sites, which its sign-in passes through: google.com, a country's
-    /// accounts.google.*, and YouTube's account page.
-    // shortcut: a work account that signs in at its company's own site is stopped here, add the site if someone needs it.
-    private static func isGoogle(_ url: URL) -> Bool {
-        guard url.scheme == "https", let host = url.host()?.lowercased() else { return false }
-        return host == "google.com" || host.hasSuffix(".google.com") || host == "accounts.youtube.com"
-            || host.wholeMatch(of: /accounts\.google\.(?:[a-z]{2}|com?\.[a-z]{2})/) != nil
+        return GoogleAddress.isGoogle(url) ? .allow : .cancel
     }
 
     /// A page that asks for a second window gets this one.

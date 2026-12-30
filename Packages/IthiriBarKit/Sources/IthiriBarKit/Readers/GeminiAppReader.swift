@@ -20,7 +20,7 @@ public enum GeminiAppReader {
                               zone: TimeZone, now: Date) -> UsageLimit? {
         guard let used = text.firstMatch(of: /(\d{1,3}(?:\.\d+)?)\s?% used/).flatMap({ Double($0.1) }),
               used <= 100 else { return nil }
-        let reset = text.firstMatch(of: /Resets (?:at )?((?:[A-Z][a-z]+ \d{1,2} at )?\d{1,2}(?::\d{2})?\s?[AP]M)/)
+        let reset = text.firstMatch(of: /Resets (?:at )?((?:[A-Z][a-z]+ \d{1,2}(?:, \d{4})? at )?\d{1,2}(?::\d{2})?\s?[AP]M)/)
             .flatMap { ResetTime.parse(String($0.1).replacing(/\s+/, with: " "), zone: zone, now: now, within: length) }
         return UsageLimit(agent: .geminiApp, title: title, percentUsed: used, resetsAt: reset, windowLength: length)
     }

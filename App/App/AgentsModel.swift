@@ -150,7 +150,7 @@ final class AgentsModel {
         }
     }
 
-    private func readSessions() async {
+    func readSessions() async {
         guard !showsSampleData else { return }
         let sessions = await monitor.read(agents: Set(agents))
         let lastModels = await monitor.lastModels(agents: Set(agents))

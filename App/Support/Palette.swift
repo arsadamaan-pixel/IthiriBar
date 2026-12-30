@@ -65,6 +65,9 @@ enum Palette {
         }
     }
 
+    /// The same for AppKit, on black.
+    static func nsColor(_ agent: Agent) -> NSColor { NSColor(Self.agent(agent, .dark)) }
+
     // MARK: Status page tokens
 
     /// What the status page is made of, per appearance.
