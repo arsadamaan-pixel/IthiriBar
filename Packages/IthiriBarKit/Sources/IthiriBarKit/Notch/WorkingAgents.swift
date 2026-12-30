@@ -1,11 +1,21 @@
 import Foundation
 
-/// What the live sign beside the closed notch shows: the agents at work, one after another.
+/// What the live sign beside the closed notch shows, one after another.
 public enum WorkingAgents {
-    /// Each agent with a working session once, in the user's order.
-    public static func list(_ sessions: [Conversation], order: [Agent]) -> [Agent] {
-        let working = Set(sessions.filter(\.isBusy).map(\.agent))
-        return order.filter(working.contains)
+    public enum Turn: Equatable, Sendable { case limits(Agent), session(Conversation) }
+
+    /// For each agent at work, in the user's order, its limits and then its running sessions.
+    /// While all rest, the limits of one: the first with an open session, else with figures.
+    public static func turns(_ snapshot: Snapshot, order: [Agent]) -> [Turn] {
+        let running = snapshot.conversations.filter { $0.isBusy || $0.isWaiting }
+        let turns = order.flatMap { agent -> [Turn] in
+            let own = running.filter { $0.agent == agent }
+            return own.isEmpty ? [] : [.limits(agent)] + own.map(Turn.session)
+        }
+        guard turns.isEmpty else { return turns }
+        let resting = order.first { agent in snapshot.conversations.contains { $0.agent == agent } }
+            ?? order.first { !snapshot.limits(for: $0).isEmpty } ?? order.first
+        return resting.map { [.limits($0)] } ?? []
     }
 
     /// The short window and the weekly one. The first of each kind: a provider lists the one

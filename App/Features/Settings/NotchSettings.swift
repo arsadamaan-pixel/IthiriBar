@@ -21,9 +21,9 @@ struct NotchSettings: View {
             Footnote((hasNotch ? "" : "No display with a notch is in use now. ") + "A click on the notch opens the panel too, and it then stays until you click elsewhere or press Escape. Without a notch the shortcut opens the menu bar panel.")
         }
         Section {
-            Toggle("Show the agent at work beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
+            Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
         } footer: {
-            Footnote("Its 5-hour limit on the left and its weekly limit on the right, each with its reset. Several agents take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it.")
+            Footnote("The 5-hour limit on the left and the weekly limit on the right, each with its reset. While agents work, their limits and each running session take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it.")
         }
         Section {
             Toggle("Claude or Codex is done", isOn: $settings.notchTellsFinished)

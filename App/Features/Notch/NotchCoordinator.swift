@@ -163,11 +163,19 @@ final class NotchCoordinator {
         if let next = calendar.agenda.next, calendar.access == .allowed, (0...600).contains(next.start.timeIntervalSince(now)) {
             return sign.show(.meeting("in \(max(1, Int((next.start.timeIntervalSince(now) / 60).rounded(.up)))) min"), at: notch)
         }
-        let working = WorkingAgents.list(model.snapshot.conversations, order: model.agents)
-        guard !working.isEmpty else { return sign.show(nil, at: nil) }
-        let agent = working[turn % working.count]
-        let limits = WorkingAgents.limits(of: agent, in: model.snapshot, at: now)
-        sign.show(.agent(agent, short: figure("5h", limits.short, now: now), weekly: figure("Week", limits.weekly, now: now)), at: notch)
+        let turns = WorkingAgents.turns(model.snapshot, order: model.agents)
+        guard !turns.isEmpty else { return sign.show(nil, at: nil) }
+        switch turns[turn % turns.count] {
+        case .limits(let agent):
+            let limits = WorkingAgents.limits(of: agent, in: model.snapshot, at: now)
+            sign.show(.agent(agent, left: figure("5h", limits.short, now: now), right: figure("Week", limits.weekly, now: now)), at: notch)
+        case .session(let session):
+            let sessions = model.snapshot.conversations, working = sessions.filter(\.isBusy).count
+            sign.show(.agent(session.agent,
+                             left: .init(name: "", value: session.isWaiting ? "Waits" : "Working", detail: session.project,
+                                         color: Palette.nsColor(session.isWaiting ? .warm : .calm, dark: true)),
+                             right: .init(name: "", value: "\(working) working", detail: "\(sessions.count) open", color: .white)), at: notch)
+        }
     }
 
     private func figure(_ name: String, _ limit: UsageLimit?, now: Date) -> NotchSignController.Figure {

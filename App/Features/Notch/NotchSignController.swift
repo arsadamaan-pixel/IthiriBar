@@ -1,7 +1,7 @@
 import AppKit
 import IthiriBarKit
 
-/// The live sign beside the closed notch: the agent at work with its two limits, or the
+/// The live sign beside the closed notch: an agent's two limits, a running session, or the
 /// minutes left before a meeting. A window of its own that lets every click through.
 final class NotchSignController {
     struct Figure: Equatable {
@@ -12,7 +12,7 @@ final class NotchSignController {
     }
 
     enum Content: Equatable {
-        case agent(Agent, short: Figure, weekly: Figure)
+        case agent(Agent, left: Figure, right: Figure)
         case meeting(String)
     }
 
@@ -78,8 +78,8 @@ final class SignView: NSView {
 
     private func words(_ content: NotchSignController.Content) -> String {
         switch content {
-        case .agent(let agent, let short, let weekly):
-            "\(agent.title) is working. \([short, weekly].map { "\($0.name) \($0.value), \($0.detail)" }.joined(separator: ". "))"
+        case .agent(let agent, let left, let right):
+            "\(agent.title). \([left, right].map { "\($0.name) \($0.value), \($0.detail)".trimmingCharacters(in: .whitespaces) }.joined(separator: ". "))"
         case .meeting(let text): "Next meeting \(text)"
         }
     }
@@ -93,10 +93,10 @@ final class SignView: NSView {
         NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 12), xRadius: 11, yRadius: 11).fill()
         let side = NotchSignController.side
         switch content {
-        case .agent(let agent, let short, let weekly):
+        case .agent(let agent, let left, let right):
             draw(AgentGlyph.image(of: agent), color: Palette.nsColor(agent), in: NSRect(x: 9, y: (bounds.height - 16) / 2, width: 16, height: 16))
-            draw(short, x: 32)
-            draw(weekly, x: bounds.width - side + 10)
+            draw(left, x: 32, width: side - 34)
+            draw(right, x: bounds.width - side + 10, width: side - 14)
         case .meeting(let text):
             draw(NSImage(systemSymbolName: "calendar", accessibilityDescription: nil), color: Palette.nsColor(.geminiApp),
                  in: NSRect(x: 34, y: (bounds.height - 16) / 2, width: 16, height: 16))
@@ -106,16 +106,19 @@ final class SignView: NSView {
         }
     }
 
-    private func draw(_ figure: NotchSignController.Figure, x: CGFloat) {
-        let top = NSMutableAttributedString(string: figure.name + " ", attributes: [
+    private func draw(_ figure: NotchSignController.Figure, x: CGFloat, width: CGFloat) {
+        let top = NSMutableAttributedString(string: figure.name.isEmpty ? "" : figure.name + " ", attributes: [
             .font: NSFont.systemFont(ofSize: 10.5), .foregroundColor: Self.grey])
         top.append(NSAttributedString(string: figure.value, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: figure.color]))
+        let cut = NSMutableParagraphStyle()
+        cut.lineBreakMode = .byTruncatingTail
         let below = NSAttributedString(string: figure.detail, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .regular), .foregroundColor: Self.grey])
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .regular), .foregroundColor: Self.grey, .paragraphStyle: cut])
         let middle = bounds.midY
         top.draw(at: NSPoint(x: x, y: middle - 0.5))
-        below.draw(at: NSPoint(x: x, y: middle - 0.5 - below.size().height))
+        let height = below.size().height
+        below.draw(in: NSRect(x: x, y: middle - 0.5 - height, width: width, height: height))
     }
 
     private func draw(_ image: NSImage?, color: NSColor, in box: NSRect) {

@@ -28,10 +28,14 @@ import Testing
         Conversation(agent: agent, id: id, name: id, project: "p", isBusy: busy, pid: 1)
     }
 
-    @Test func workingAgentsComeOnceInTheUsersOrder() {
-        let sessions = [session(.codex, "a", busy: true), session(.claude, "b", busy: true), session(.claude, "c", busy: true), session(.antigravity, "d", busy: false)]
-        #expect(WorkingAgents.list(sessions, order: [.claude, .antigravity, .codex]) == [.claude, .codex])
-        #expect(WorkingAgents.list(sessions, order: [.geminiApp]).isEmpty)
+    @Test func runningSessionsTakeTurnsInTheUsersOrder() {
+        let a = session(.codex, "a", busy: true), b = session(.claude, "b", busy: true), c = session(.claude, "c", busy: true), d = session(.antigravity, "d", busy: false)
+        #expect(WorkingAgents.turns(Snapshot(conversations: [a, b, c, d]), order: [.antigravity, .claude, .codex])
+            == [.limits(.claude), .session(b), .session(c), .limits(.codex), .session(a)])
+        // Nothing runs: one agent's limits stay.
+        #expect(WorkingAgents.turns(Snapshot(conversations: [d]), order: [.claude, .antigravity]) == [.limits(.antigravity)])
+        #expect(WorkingAgents.turns(Snapshot(limits: [UsageLimit(agent: .codex, title: "5h", percentUsed: 1, resetsAt: nil)]), order: [.claude, .codex]) == [.limits(.codex)])
+        #expect(WorkingAgents.turns(Snapshot(), order: []).isEmpty)
     }
 
     @Test func signShowsNoOldFigure() {
