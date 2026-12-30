@@ -36,7 +36,21 @@
   </tr>
 </table>
 
-**Only real figures.** A figure that is old, or that could not be read again, is marked "stale". IthiriBar never estimates one.
+**Only real figures.** A figure that is old, or that could not be read again, is marked "stale", and no estimate is ever shown as a limit. "Forecast: full in about 2h" under a limit is a calculation from your pace so far, always called a forecast, and can be turned off.
+
+## At the notch
+
+On a Mac with a notch, rest the pointer on it or click it: a panel opens with everything on one page. The menu bar item stays, also on Macs without a notch.
+
+- **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
+- **Live sign** (off at first): the working agent's 5-hour and weekly limit beside the closed notch. It can cover long menus.
+- **Calendar** (off at first): your next meeting, 30 days of events and a Join button, from the accounts you have added to macOS, Google's included.
+- **Google Chat** (off at first): several accounts, new messages at the notch, reading and answering on Google's own page.
+- **Tools:** Tailscale (connect, exit node, addresses), window halves through [Loop](https://github.com/MrKai77/Loop), working on with the lid closed, and the brightness of an external monitor.
+- **Your own server at home:** a card for a small web service on your network, if you enter its address.
+- **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
+
+Each part has its own switch in Settings.
 
 ## Install
 
@@ -85,6 +99,10 @@ Limits are read every 10 minutes, and at most every 2 minutes when you open the 
 - For the Gemini app you sign in to Google in a window that IthiriBar opens. Its browser data is separate from your other browsers. IthiriBar reads only the usage page's text, never your password.
 - That sign-in stays on your Mac until you choose **Settings > Agents > Disconnect**, which deletes it.
 - Session files are read, never changed. Their text is not logged or stored.
+- The calendar is read only after you turn it on and macOS has asked you. Events are not stored or sent.
+- Google Chat runs on Google's own page, in a separate browser for each account. New messages are kept in memory only, and removing an account deletes its browser data.
+- The history holds only the limit, the day and the percentage. It stays on your Mac, and "Clear history" deletes it.
+- Your home server is asked only after you enter its address, and only for its state; nothing is changed there.
 
 ## Known limits
 
@@ -92,6 +110,7 @@ Limits are read every 10 minutes, and at most every 2 minutes when you open the 
 - The Gemini app's page is read in English.
 - On a network without internet access, `claude` can repeat its last figure, and IthiriBar shows it as new.
 - macOS hides the menu bar while an app is in full screen, and IthiriBar with it.
+- Google Chat costs the memory of one browser page for each account. Chats that were unread before the app started are shown as a number only.
 - The app is not notarized by Apple, so build it yourself.
 
 ## Logos
