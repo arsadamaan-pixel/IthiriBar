@@ -119,6 +119,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return (title, "\(passed) Starts over in \(Format.short(end.timeIntervalSince(now))), \(Format.clock(end, now: now)).")
     }
 
+    func post(title: String, body: String, identifier: String) {
+        guard center != nil else { return }
+        Task { await deliver(title: title, body: body, identifier: identifier) }
+    }
+
     private func deliver(title: String, body: String, identifier: String) async {
         guard let center, await requestAuthorization() else { return }
         let content = UNMutableNotificationContent()

@@ -1,6 +1,7 @@
 import AppKit
 
 // No SwiftUI `App` scene: every window the app has is an NSWindow of its own.
+if CommandLine.arguments.dropFirst().first == LidGuard.flag { LidGuard.run() }
 let app = NSApplication.shared
 #if DEBUG
 // `IthiriBar --render <folder>` draws the panel and the icon to pictures, and quits.

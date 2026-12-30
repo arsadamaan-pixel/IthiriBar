@@ -13,6 +13,7 @@ final class AppDependencies {
     /// cadence of its own and must keep asking with nothing on screen.
     let status: StatusModel
     let notifier = Notifier()
+    let lid = LidSwitch()
     /// Which marks each window has been announced at; kept across launches.
     let usageAlerts = UsageAlerts()
     /// Where each panel is: the popover and the Dock window keep their own place, so
@@ -70,6 +71,7 @@ final class AppDependencies {
             self?.announce(transition, for: agent, status: reading)
         }
         statusItem.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
+        lid.onStopped = { [weak self] in self?.notifier.post(title: "Lid closed", body: $0, identifier: "lid") }
         statusItem.onQuit = { NSApp.terminate(nil) }
         statusItem.onPanelOpened = { [weak self] in
             self?.panelVisibilityChanged()
@@ -157,10 +159,21 @@ final class AppDependencies {
         rotateGauge()
         observeUsageAlerts()
         observeAppearance()
+        observeLid()
         loginItem.refresh()
+        lid.start()
         model.start()
         status.start()
         Log.app.notice("IthiriBar started")
+    }
+
+    /// That the Mac will not sleep must be seen without opening anything.
+    private func observeLid() {
+        statusItem.keepsAwake = withObservationTracking {
+            lid.isOn
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeLid() }
+        }
     }
 
     /// Settings flow into the model; the model never reads UserDefaults itself.

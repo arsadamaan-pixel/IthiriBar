@@ -107,6 +107,8 @@ struct OverviewContext {
     var onRefresh: () -> Void = {}
     /// A button beside an account's problem was pressed.
     var onAccountAction: (Agent, AccountAction) -> Void = { _, _ in }
+    /// "Lid closed"; nil on a Mac without a lid.
+    var lid: LidSwitch?
     var onSettings: () -> Void = {}
     var onQuit: () -> Void = {}
 

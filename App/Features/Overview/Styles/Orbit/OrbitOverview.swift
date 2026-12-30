@@ -62,6 +62,7 @@ struct OrbitOverview: View {
                 .scrollBounceBehavior(.basedOnSize)
                 // As tall as what is in it, until the screen runs out.
                 .frame(height: min(contentHeight, Self.tallest))
+                if let lid = context.lid, context.route == .overview { LidRow(lid: lid, ink: ink, margin: margin) }
                 footer(now: timeline.date)
             }
         }
@@ -182,6 +183,31 @@ struct OrbitOverview: View {
 }
 
 // MARK: - Pieces
+
+/// "Lid closed" as a line of its own above the footer.
+private struct LidRow: View {
+    let lid: LidSwitch
+    let ink: OrbitInk
+    let margin: CGFloat
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { lid.isOn }, set: { lid.set($0) })) {
+            HStack(spacing: 7) {
+                Image(systemName: "laptopcomputer").font(.system(size: 12)).foregroundStyle(lid.isOn ? ink.level(.warm) : ink.secondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Keep working with the lid closed").font(.system(size: 12)).foregroundStyle(ink.primary)
+                    if let note = lid.note { Text(note).font(.system(size: 10.5)).foregroundStyle(ink.secondary) }
+                }
+                Spacer(minLength: 8)
+            }
+        }
+        .toggleStyle(.switch).controlSize(.mini).tint(ink.level(.calm))
+        .padding(.horizontal, margin)
+        .padding(.vertical, 8)
+        .overlay(alignment: .top) { ink.line.frame(height: 1) }
+        .tip("Lid closed", "The Mac goes on working with its lid closed, with or without a monitor. It ends at \(LidRule.lowestBattery)% battery, when the Mac is too hot, and when IthiriBar quits.")
+    }
+}
 
 private struct OrbitButton: View {
     let symbol: String

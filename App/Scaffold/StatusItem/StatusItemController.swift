@@ -70,6 +70,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     var alert = false {
         didSet { if alert != oldValue { render() } }
     }
+    /// The Mac does not sleep when its lid closes: a small laptop stands beside the item.
+    var keepsAwake = false {
+        didSet { if keepsAwake != oldValue { render() } }
+    }
     /// Builds the SwiftUI root of the popover. Set before `install()`.
     var panelRoot: (() -> AnyView)?
     /// nil follows the system. Applied to the popover only, so the status item glyph keeps
@@ -99,6 +103,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let symbolName: String
         let summary: String
         let alert: Bool
+        let keepsAwake: Bool
         let dark: Bool
     }
     private var rendered: Rendered?
@@ -164,13 +169,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         renderPending = false
         let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let next = Rendered(gauge: gauge, symbolName: symbolName,
-                            summary: summary, alert: alert, dark: dark)
+                            summary: summary, alert: alert, keepsAwake: keepsAwake, dark: dark)
         guard next != rendered else { return }
         rendered = next
         if let gauge {
             button.toolTip = gauge.summary
             button.setAccessibilityLabel(gauge.summary)
-            button.image = image(of: gauge, dark: dark, alert: alert)
+            let picture = image(of: gauge, dark: dark, alert: alert)
+            button.image = keepsAwake ? Self.withLaptop(picture, ink: dark ? .white : .black) : picture
             button.imagePosition = .imageOnly
             button.attributedTitle = NSAttributedString(string: "")
         } else {
@@ -181,8 +187,28 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             let glyph = NSImage(systemSymbolName: symbolName, accessibilityDescription: summary)?
                 .withSymbolConfiguration(.init(pointSize: Self.symbolSize, weight: .regular))
             glyph?.isTemplate = true
-            button.image = alert ? glyph.map(Self.marked) : glyph
+            let picture = alert ? glyph.map(Self.marked) : glyph
+            button.image = keepsAwake ? picture.map { Self.withLaptop($0, ink: .black) } : picture
         }
+        if keepsAwake {
+            let text = (gauge?.summary ?? summary) + "\nKeeps working with the lid closed"
+            button.toolTip = text
+            button.setAccessibilityLabel(text)
+        }
+    }
+
+    private static func withLaptop(_ picture: NSImage, ink: NSColor) -> NSImage {
+        guard let laptop = NSImage(systemSymbolName: "laptopcomputer", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium).applying(.init(paletteColors: [ink]))) else { return picture }
+        let gap: CGFloat = 5, height = max(picture.size.height, laptop.size.height)
+        let image = NSImage(size: NSSize(width: laptop.size.width + gap + picture.size.width, height: height), flipped: false) { _ in
+            laptop.draw(in: NSRect(x: 0, y: (height - laptop.size.height) / 2, width: laptop.size.width, height: laptop.size.height))
+            picture.draw(in: NSRect(x: laptop.size.width + gap, y: (height - picture.size.height) / 2,
+                                    width: picture.size.width, height: picture.size.height))
+            return true
+        }
+        image.isTemplate = picture.isTemplate
+        return image
     }
 
     /// The turns come round again and again with the same figures: each is drawn once.
