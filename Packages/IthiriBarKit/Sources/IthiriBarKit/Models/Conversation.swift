@@ -10,6 +10,10 @@ public struct Conversation: Identifiable, Hashable, Codable, Sendable {
     /// The project it is working in.
     public let project: String
     public let isBusy: Bool
+    /// It stopped to ask for the user's permission or an answer.
+    public let isWaiting: Bool
+    /// Its last turn was stopped by the user, so it is idle without being done.
+    public let wasAborted: Bool
     /// The agent's own process - what leads back to the window it is running in.
     public let pid: Int
     /// How full its context window is, 0...100 - nil when the limit cannot be known, and
@@ -34,12 +38,15 @@ public struct Conversation: Identifiable, Hashable, Codable, Sendable {
 
     public init(agent: Agent, id: String, name: String, project: String, isBusy: Bool, pid: Int,
                 contextPercent: Double? = nil, contextTokens: Int? = nil, tokens: SessionTokens? = nil, model: String? = nil,
-                effort: String? = nil, branch: String? = nil, appPID: Int? = nil, lastActivity: Date? = nil) {
+                effort: String? = nil, branch: String? = nil, appPID: Int? = nil, lastActivity: Date? = nil,
+                isWaiting: Bool = false, wasAborted: Bool = false) {
         self.agent = agent
         self.id = id
         self.name = name
         self.project = project
         self.isBusy = isBusy
+        self.isWaiting = isWaiting
+        self.wasAborted = wasAborted
         self.pid = pid
         self.contextPercent = contextPercent
         self.contextTokens = contextTokens

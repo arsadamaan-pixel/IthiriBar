@@ -183,7 +183,10 @@ public actor SessionMonitor {
                     if state.model == nil, tail <= most { (state.model, state.effort) = (known?.model, known?.effort) }
                     // Nothing new said that the turn ended or began.
                     // shortcut: with over 8 MB written between two reads this may be out of date until the turn ends, read it all if that is ever seen.
-                    if !state.sawTurnEvent { state.isBusy = known?.isBusy ?? false }
+                    if !state.sawTurnEvent {
+                        state.isBusy = known?.isBusy ?? false
+                        state.wasAborted = known?.wasAborted ?? false
+                    }
                     codex[url] = Cached(stamp: stamp, value: CodexSession(meta: meta, state: state))
                 }
                 guard let session = codex[url]?.value else { return nil }
@@ -195,7 +198,7 @@ public actor SessionMonitor {
                                     contextPercent: state.contextPercent, contextTokens: state.contextTokens,
                                     tokens: state.tokens, model: state.model, effort: state.effort,
                                     branch: session.meta.git?.branch, appPID: owner(process.pid),
-                                    lastActivity: stamp.modified)
+                                    lastActivity: stamp.modified, wasAborted: state.wasAborted)
             }
         }
     }

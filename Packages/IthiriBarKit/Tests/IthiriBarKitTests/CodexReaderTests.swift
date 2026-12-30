@@ -129,3 +129,10 @@ extension CodexReaderTests {
         #expect(CodexReader.SessionState(fromTranscript: "").isBusy == false)
     }
 }
+
+@Test func abortedTurnIsDistinctFromCompletion() {
+    let aborted = CodexReader.SessionState(fromTranscript: #"{"type":"event_msg","payload":{"type":"turn_aborted"}}"#)
+    let complete = CodexReader.SessionState(fromTranscript: #"{"type":"event_msg","payload":{"type":"task_complete"}}"#)
+    #expect(!aborted.isBusy && aborted.wasAborted)
+    #expect(!complete.isBusy && !complete.wasAborted)
+}

@@ -190,6 +190,7 @@ public enum CodexReader {
     /// What the tail of a rollout says about the session right now.
     public struct SessionState: Equatable, Sendable {
         public var isBusy = false
+        public var wasAborted = false
         /// Whether the text says at all if a turn is running.
         private(set) var sawTurnEvent = false
         public var lastSaid: String?
@@ -238,7 +239,7 @@ public enum CodexReader {
                 case ("event_msg", "task_started") where !sawTurnEvent:
                     isBusy = true; sawTurnEvent = true
                 case ("event_msg", "task_complete") where !sawTurnEvent, ("event_msg", "turn_aborted") where !sawTurnEvent:
-                    isBusy = false; sawTurnEvent = true
+                    isBusy = false; wasAborted = payload.type == "turn_aborted"; sawTurnEvent = true
                 case ("event_msg", "token_count"):
                     if tokens == nil, let total = payload.info?.total_token_usage, let count = total.total_tokens {
                         tokens = SessionTokens(total: count, cached: total.cached_input_tokens ?? 0)
