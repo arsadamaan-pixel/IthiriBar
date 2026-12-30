@@ -35,6 +35,7 @@ final class NotchPanelController {
     var root: (() -> AnyView)?
     var onOpened: (() -> Void)?
     var onClosed: (() -> Void)?
+    var onNotchChanged: (() -> Void)?
 
     private(set) var isOpen = false
     /// The notch in use, in screen coordinates.
@@ -75,6 +76,7 @@ final class NotchPanelController {
         shut(animated: false)
         messages = []
         (screen, notch) = (found?.0, found?.1)
+        defer { onNotchChanged?() }
         guard let notch else {
             panel?.orderOut(nil)
             panel = nil

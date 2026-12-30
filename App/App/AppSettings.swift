@@ -27,6 +27,7 @@ final class AppSettings {
         static let alertWindows = "usageAlertWindows"
         static let alertThresholds = "usageAlertThresholds"
         static let notch = "notchEnabled"
+        static let hidesMenuBarItem = "hidesMenuBarItem"
         static let notchPointer = "notchOpensByPointer"
         static let notchSign = "notchShowsSign"
         static let tellsFinished = "notchTellsFinished"
@@ -247,6 +248,7 @@ final class AppSettings {
 
     /// The panel that hangs from the notch, beside the menu bar item and the Dock.
     var notchEnabled: Bool { didSet { defaults.set(notchEnabled, forKey: Keys.notch) } }
+    var hidesMenuBarItem: Bool { didSet { defaults.set(hidesMenuBarItem, forKey: Keys.hidesMenuBarItem) } }
     /// Resting the pointer on the notch opens it; a click always does.
     var notchOpensByPointer: Bool { didSet { defaults.set(notchOpensByPointer, forKey: Keys.notchPointer) } }
     /// The agent at work and its limits beside the closed notch.
@@ -294,6 +296,7 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         notchEnabled = defaults.object(forKey: Keys.notch) as? Bool ?? true
+        hidesMenuBarItem = defaults.bool(forKey: Keys.hidesMenuBarItem)
         notchOpensByPointer = defaults.object(forKey: Keys.notchPointer) as? Bool ?? true
         notchShowsSign = defaults.bool(forKey: Keys.notchSign)
         notchTellsFinished = defaults.object(forKey: Keys.tellsFinished) as? Bool ?? true

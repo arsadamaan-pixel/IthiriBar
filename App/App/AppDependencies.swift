@@ -86,6 +86,7 @@ final class AppDependencies {
         notch.panel.root = {
             AnyView(NotchPage(notch: notch).environment(model).environment(status).environment(settings))
         }
+        notch.panel.onNotchChanged = { [weak self] in self?.updateStatusItem() }
         notch.panel.onOpened = { [weak self] in
             self?.panelVisibilityChanged()
             notch.opened()
@@ -136,7 +137,7 @@ final class AppDependencies {
         // Not in the Dock, yet clicked there: the icon is one the user pinned ("Keep in
         // Dock"). That is a launch, so the panel opens where the app lives - the menu bar.
         guard settings.presence.inDock else {
-            statusItem.showPopover()
+            showPanel()
             return
         }
         guard settings.dockClickOpens == .popover else {
@@ -163,7 +164,9 @@ final class AppDependencies {
     /// What `ithiribar://open` and the Window menu open: the window when the app is in the
     /// Dock, the popover off the menu bar item otherwise.
     func showPanel() {
-        if settings.dockEnabled || !statusItem.isInstalled {
+        if hidesStatusItem {
+            notch.panel.open(pinned: true)
+        } else if settings.dockEnabled || !statusItem.isInstalled {
             dockWindow.show()
         } else {
             statusItem.showPopover()
@@ -207,6 +210,7 @@ final class AppDependencies {
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeLid() }
         }
+        updateStatusItem()
     }
 
     /// Settings flow into the model; the model never reads UserDefaults itself.
@@ -258,13 +262,29 @@ final class AppDependencies {
     /// Where the app's icon goes: the menu bar, the Dock, or both. One is always on.
     private func observeDock() {
         let presence = withObservationTracking {
-            settings.presence
+            _ = (settings.hidesMenuBarItem, settings.notchEnabled)
+            return settings.presence
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeDock() }
         }
         DockPresence.set(presence.inDock)
-        if presence.inMenuBar { statusItem.install() } else { statusItem.remove() }
+        updateStatusItem()
         if !presence.inDock, dockWindow.isVisible { dockWindow.close() }
+    }
+
+    /// While "Lid closed" keeps the Mac awake the item stays: its mark is what tells so.
+    private var hidesStatusItem: Bool {
+        settings.presence.inMenuBar && settings.hidesMenuBarItem && settings.notchEnabled && notch.panel.notch != nil && !lid.isOn
+    }
+
+    private func updateStatusItem() {
+        if settings.presence.inMenuBar && !hidesStatusItem {
+            let wasInstalled = statusItem.isInstalled
+            statusItem.install()
+            if !wasInstalled { refreshGauge() }
+        } else {
+            statusItem.remove()
+        }
     }
 
     /// Each new snapshot is held against the marks the user chose, and what it crosses is
@@ -286,13 +306,18 @@ final class AppDependencies {
     /// The status item gives each provider a turn of three seconds, or shows the symbol when
     /// the gauge is off. A turn only draws what is already known; it asks nobody.
     private func observeGauge() {
-        let (snapshot, gauge, showsName, agents, failing) = withObservationTracking {
-            (model.snapshot, settings.gaugeEnabled, settings.gaugeShowsName, model.agents, status.failing)
+        withObservationTracking {
+            _ = (model.snapshot, settings.gaugeEnabled, settings.gaugeShowsName, model.agents, status.failing)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeGauge() }
         }
-        statusItem.gauge = gauge ? MenuBarGauge.make(from: snapshot, agents: agents, turn: turn, showsName: showsName, now: .now) : nil
-        // The mark is drawn on whatever the item is showing, gauge or symbol.
+        refreshGauge()
+    }
+
+    private func refreshGauge() {
+        guard statusItem.isInstalled else { return }
+        let failing = status.failing
+        statusItem.gauge = settings.gaugeEnabled ? MenuBarGauge.make(from: model.snapshot, agents: model.agents, turn: turn, showsName: settings.gaugeShowsName, now: .now) : nil
         statusItem.alert = !failing.isEmpty
         let unwell = failing.map(\.title).joined(separator: ", ")
         statusItem.summary = failing.isEmpty ? "IthiriBar"
@@ -303,7 +328,7 @@ final class AppDependencies {
         Task {
             while true {
                 try? await Task.sleep(for: .seconds(3))
-                guard settings.gaugeEnabled, !AgentsModel.isDisplayAsleep else { continue }
+                guard statusItem.isInstalled, settings.gaugeEnabled, !AgentsModel.isDisplayAsleep else { continue }
                 turn += 1
                 statusItem.gauge = MenuBarGauge.make(from: model.snapshot, agents: model.agents, turn: turn,
                                                      showsName: settings.gaugeShowsName, now: .now)
