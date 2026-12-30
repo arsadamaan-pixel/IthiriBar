@@ -41,6 +41,13 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
         for account in accounts { makePage(account.id) }
     }
 
+    /// Closes the pages; the accounts stay signed in.
+    func stop() {
+        guard started else { return }
+        started = false
+        accounts.forEach { close($0.id) }
+    }
+
     @discardableResult
     func add(name: String) -> UUID {
         let account = Account(id: UUID(), name: name)
@@ -56,7 +63,7 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
         save()
     }
 
-    func remove(_ id: UUID) {
+    private func close(_ id: UUID) {
         windows.removeValue(forKey: id)?.close()
         retries.removeValue(forKey: id)?.cancel()
         observations.removeValue(forKey: id)?.invalidate()
@@ -65,11 +72,15 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
             page.configuration.userContentController.removeScriptMessageHandler(forName: "chatNote")
             page.removeFromSuperview()
         }
-        accounts.removeAll { $0.id == id }
         notes[id] = nil
         states[id] = nil
         titles[id] = nil
         if openID == id { openID = nil }
+    }
+
+    func remove(_ id: UUID) {
+        close(id)
+        accounts.removeAll { $0.id == id }
         save()
         Task {
             // Refused as long as the closed page still holds its data.
@@ -84,7 +95,13 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
     func unread(of id: UUID) -> Int? { titles[id].flatMap(ChatPage.unread(fromTitle:)) }
     func markRead(_ id: UUID) { notes[id] = [] }
     func view(for id: UUID) -> WKWebView? { pages[id] }
-    func openInBrowser(_ id: UUID) { NSWorkspace.shared.open(Self.url) }
+    func openInBrowser(_ id: UUID) { NSWorkspace.shared.open(ChatPage.address(forAccount: accounts.first { $0.id == id }?.name ?? "")) }
+
+    /// Tells Google's page that its own announcement was clicked: it then opens that chat.
+    func choose(_ note: ChatNote, of id: UUID) {
+        guard let key = note.key else { return }
+        pages[id]?.callAsyncJavaScript("window.ithiriBarClick?.(key)", arguments: ["key": key], in: nil, in: .page)
+    }
 
     func signIn(_ id: UUID) {
         guard let page = pages[id] else { return }
@@ -206,7 +223,7 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
         guard origin.protocol == "https", let url = URL(string: "https://\(origin.host)"), GoogleAddress.isGoogle(url),
               let body = message.body as? [String: Any], let title = body["title"] as? String, let text = body["body"] as? String,
               let account = accounts.first(where: { $0.id == id }) else { return }
-        let note = ChatNote(title: title, text: text)
+        let note = ChatNote(title: title, text: text, key: message.frameInfo.isMainFrame ? body["key"] as? Int : nil)
         notes[id, default: []].insert(note, at: 0)
         if notes[id, default: []].count > 20 { notes[id]?.removeLast() }
         if openID != id { onNote?(account, note) }
@@ -214,11 +231,24 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
 
     private static let script = """
     (() => {
-      const send = (title, options) => window.webkit.messageHandlers.chatNote.postMessage({title: String(title), body: String(options?.body ?? '')});
-      class ChatNotification {
+      const send = (title, options, key) => window.webkit.messageHandlers.chatNote.postMessage({title: String(title), body: String(options?.body ?? ''), key});
+      const shown = new Map();
+      let last = 0;
+      window.ithiriBarClick = key => {
+        const note = shown.get(key), event = new Event('click', {cancelable: true});
+        if (note) { note.dispatchEvent(event); note.onclick?.(event); }
+      };
+      class ChatNotification extends EventTarget {
         static permission = 'granted';
         static requestPermission(callback) { if (callback) callback('granted'); return Promise.resolve('granted'); }
-        constructor(title, options) { this.onclick = null; send(title, options); }
+        constructor(title, options) {
+          super();
+          this.title = String(title); this.body = String(options?.body ?? ''); this.data = options?.data; this.tag = options?.tag ?? '';
+          this.onclick = null;
+          shown.set(++last, this);
+          shown.delete(last - 20);
+          send(title, options, last);
+        }
         close() {}
       }
       window.Notification = ChatNotification;

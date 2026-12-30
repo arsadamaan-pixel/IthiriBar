@@ -42,6 +42,8 @@ final class NotchPanelController {
     private var screen: NSScreen?
     /// Opened by a click: it stays when the pointer leaves.
     private var isPinned = false
+    /// Closed under the pointer: that must leave first, or the panel would open again at once.
+    private var waitsForPointerToLeave = false
 
     private let state = NotchState()
     private var panel: NotchWindow?
@@ -49,7 +51,7 @@ final class NotchPanelController {
     private var isShowingMessage = false
     private var pointerWait: Task<Void, Never>?
     private var closing: Task<Void, Never>?
-    private var clickMonitor: Any?
+    private var clickMonitors: [Any?] = []
 
     private static let restBeforeOpening: Duration = .milliseconds(220), restBeforeClosing: Duration = .milliseconds(350)
     private static let growing: TimeInterval = 0.38, messageTime: TimeInterval = 4
@@ -110,7 +112,8 @@ final class NotchPanelController {
 
     private func pointer(isInside: Bool) {
         pointerWait?.cancel()
-        guard opensByPointer, !isPinned, !isShowingMessage, isInside != isOpen else { return }
+        if !isInside { waitsForPointerToLeave = false }
+        guard opensByPointer, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
         pointerWait = Task { [weak self] in
             try? await Task.sleep(for: isInside ? Self.restBeforeOpening : Self.restBeforeClosing)
             guard !Task.isCancelled, let self, let panel = self.panel else { return }
@@ -153,10 +156,15 @@ final class NotchPanelController {
         state.shape = notch.size
         // As large as it may get, until the page has said how large it is.
         show(size: CGSize(width: NotchOverview.width, height: screen.frame.height * 0.8))
-        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            // Clicks in another app only; its own do not come here.
-            Task { @MainActor in self?.close() }
-        }
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
+        clickMonitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in Task { @MainActor in self?.close() } },
+            // The app's own windows, but not what belongs to the panel: its menus, questions and file chooser.
+            NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+                if let window = event.window, window.level == .normal, window.sheetParent == nil, !(window is NSSavePanel) { self?.close() }
+                return event
+            },
+        ]
         if pinned { pin() }
         panel.setAccessibilityElement(true)
         onOpened?()
@@ -173,8 +181,9 @@ final class NotchPanelController {
         isOpen = false
         isPinned = false
         isShowingMessage = false
-        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
-        clickMonitor = nil
+        clickMonitors.compactMap { $0 }.forEach(NSEvent.removeMonitor)
+        clickMonitors = []
+        waitsForPointerToLeave = notch?.insetBy(dx: 0, dy: -1).contains(NSEvent.mouseLocation) == true
         if wasOpen { onClosed?() }
         panel?.hasShadow = false
         if panel?.takesKeyboard == true {
@@ -188,6 +197,8 @@ final class NotchPanelController {
             state.isGrown = false
             state.shape = state.notch
         }
+        // Else the time of a message clicked away would end the next one early.
+        closing?.cancel()
         closing = Task { [weak self] in
             if moves { try? await Task.sleep(for: .seconds(0.26)) }
             guard !Task.isCancelled, let self else { return }

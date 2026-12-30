@@ -50,7 +50,7 @@ struct NotchOverview: View {
             } else {
                 HStack(alignment: .top, spacing: Self.gap) {
                     ForEach(context.drawnAgents) { agent in
-                        NotchProviderCard(agent: agent, context: context, showsForecast: extras.showsForecast, now: now, ink: ink, showsClock: $showsClock)
+                        NotchProviderCard(agent: agent, context: context, now: now, ink: ink, showsClock: $showsClock)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -145,7 +145,6 @@ struct NotchOverview: View {
 /// What the notch panel shows beside the providers and sessions; nil is "turned off".
 struct NotchExtras {
     var addresses = MacAddresses.choose(from: [], preferred: [])
-    var showsForecast = true
     var agenda: Agenda?
     /// An event's account in a word, and its calendar's colour.
     var look: (AgendaEvent) -> (account: String, color: Color) = { ($0.account, Palette.agent(.geminiApp, .dark)) }
@@ -215,7 +214,6 @@ private struct AddressLines: View {
 private struct NotchProviderCard: View {
     let agent: Agent
     let context: OverviewContext
-    let showsForecast: Bool
     let now: Date
     let ink: OrbitInk
     @Binding var showsClock: Bool
@@ -237,7 +235,7 @@ private struct NotchProviderCard: View {
                 Color.clear.frame(height: 14).overlay(alignment: .leading) { ModelNote(agent: agent, snapshot: context.snapshot, size: 11, ink: ink) }
             }
             ForEach(limits) { limit in
-                NotchLimitRow(limit: limit, forecast: showsForecast ? UsageForecast.fullAt(limit, now: now, isStale: stale != nil) : nil,
+                NotchLimitRow(limit: limit, forecast: context.forecast(limit, at: now),
                               now: now, ink: ink, showsClock: $showsClock)
                     .opacity(stale == nil ? 1 : 0.6)
             }
@@ -288,10 +286,7 @@ private struct NotchLimitRow: View {
                 }
             }
             .frame(height: 5)
-            if let forecast {
-                Text("forecast: full in about \(Format.short(forecast.timeIntervalSince(now)))")
-                    .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(ink.level(.warm)).lineLimit(1).minimumScaleFactor(0.85)
-            }
+            ForecastNote(forecast: forecast, now: now, ink: ink)
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: used)
         .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock, forecast: forecast))

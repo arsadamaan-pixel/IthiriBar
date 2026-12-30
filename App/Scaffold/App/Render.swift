@@ -48,7 +48,7 @@ enum Render {
             ForEach(PanelStyleID.allCases, id: \.self) { style in
                 OverviewView(style: style, context: OverviewContext(
                     snapshot: snapshot, agents: agents, statuses: ServiceStatus.sampleAll(),
-                    route: route, sessionsReadAt: { .now }))
+                    route: route, sessionsReadAt: { .now }, showsForecast: true))
                     .frame(width: PanelStyles.style(style).width)
                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
@@ -56,7 +56,7 @@ enum Render {
     }
 
     private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot) -> some View {
-        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, lid: LidSwitch()),
+        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
                       extras: extras, notch: CGSize(width: 185, height: 32))
             .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
             .background(.black, in: NotchShape(radius: 26))

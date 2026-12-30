@@ -165,7 +165,7 @@ struct OrbitOverview: View {
                         AgentLinksMenu(agent: agent)
                     }
                     ForEach(limits) { limit in
-                        OrbitLimitRow(limit: limit, now: now, showsClock: $showsClock, ink: ink)
+                        OrbitLimitRow(limit: limit, forecast: context.forecast(limit, at: now), now: now, showsClock: $showsClock, ink: ink)
                     }
                     AccountNotice(agent: agent, context: context, ink: ink)
                 }
@@ -330,6 +330,7 @@ private struct OrbitRing: View {
 
 private struct OrbitLimitRow: View {
     let limit: UsageLimit
+    let forecast: Date?
     let now: Date
     @Binding var showsClock: Bool
     let ink: OrbitInk
@@ -342,39 +343,42 @@ private struct OrbitLimitRow: View {
         let isNew = limit.hasRolledOver(by: now)
         let level = Palette.level(isNew ? 0 : limit.percentUsed)
         let reset = limit.resetText(at: now, asClock: showsClock)
-        HStack(spacing: 10) {
-            Text(limit.title.replacingOccurrences(of: " models", with: ""))
-                .font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-                .lineLimit(1)
-                .frame(width: 122, alignment: .leading)
-            GeometryReader { proxy in
-                Capsule().fill(ink.track)
-                    .overlay(alignment: .leading) {
-                        if !isNew, limit.percentUsed > 0 {
-                            Capsule().fill(level == .calm ? Palette.agent(limit.agent, scheme) : Palette.color(level, scheme))
-                                .frame(width: max(5, proxy.size.width * min(1, limit.percentUsed / 100)))
-                        }
-                    }
-            }
-            .frame(height: 5)
-            Text(isNew ? "new" : Format.percent(limit.percentUsed))
-                .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
-                .contentTransition(.numericText(value: limit.percentUsed))
-                .foregroundStyle(level == .calm ? ink.primary : Palette.color(level, scheme))
-                .frame(width: 36, alignment: .trailing)
-            Button { showsClock.toggle() } label: {
-                Text(reset ?? "\u{2013}")
-                    .font(.system(size: 11)).monospacedDigit().foregroundStyle(ink.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text(limit.title.replacingOccurrences(of: " models", with: ""))
+                    .font(.system(size: 11.5)).foregroundStyle(ink.secondary)
                     .lineLimit(1)
-                    .frame(width: 62, alignment: .trailing)
-                    .contentShape(Rectangle())
+                    .frame(width: 122, alignment: .leading)
+                GeometryReader { proxy in
+                    Capsule().fill(ink.track)
+                        .overlay(alignment: .leading) {
+                            if !isNew, limit.percentUsed > 0 {
+                                Capsule().fill(level == .calm ? Palette.agent(limit.agent, scheme) : Palette.color(level, scheme))
+                                    .frame(width: max(5, proxy.size.width * min(1, limit.percentUsed / 100)))
+                            }
+                        }
+                }
+                .frame(height: 5)
+                Text(isNew ? "new" : Format.percent(limit.percentUsed))
+                    .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
+                    .contentTransition(.numericText(value: limit.percentUsed))
+                    .foregroundStyle(level == .calm ? ink.primary : Palette.color(level, scheme))
+                    .frame(width: 36, alignment: .trailing)
+                Button { showsClock.toggle() } label: {
+                    Text(reset ?? "\u{2013}")
+                        .font(.system(size: 11)).monospacedDigit().foregroundStyle(ink.secondary)
+                        .lineLimit(1)
+                        .frame(width: 62, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityHidden(true)
+            .frame(height: 20)
+            ForecastNote(forecast: forecast, now: now, ink: ink)
         }
-        .frame(height: 20)
         .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: limit.percentUsed)
-        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock))
+        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock, forecast: forecast))
     }
 }
 

@@ -51,7 +51,7 @@ final class NotchCoordinator {
         calendar.hidden = wished.hidden
         calendar.isEnabled = wished.enabled && wished.calendar
         if !wished.enabled || !wished.tools.contains(.monitor) { monitor.restore() }
-        if wished.enabled { chat.start() }
+        if wished.enabled { chat.start() } else { chat.stop() }
         home.addresses = wished.enabled ? wished.addresses : []
         home.announces = wished.homeMessages
         let needsLoop = wished.messages || (wished.enabled && wished.sign)
@@ -70,13 +70,17 @@ final class NotchCoordinator {
         home.isPanelVisible = true
         calendar.refresh()
         if settings.tools.contains(.tailscale) { Task { await tailscale.refresh() } }
-        if settings.tools.contains(.monitor) { monitor.refresh() }
+        if settings.tools.contains(.monitor) {
+            monitor.isPanelVisible = true
+            monitor.refresh()
+        }
         readAddresses()
         showSign()
     }
 
     func closed() {
         home.isPanelVisible = false
+        monitor.isPanelVisible = false
         chat.openID = nil
         showSign()
     }
@@ -139,6 +143,7 @@ final class NotchCoordinator {
                                symbol: "arrowshape.turn.up.left.fill", color: .white.opacity(0.7)) { [weak self] in
             self?.panel.open(pinned: true)
             self?.openChat(account.id)
+            self?.chat.choose(note, of: account.id)
         })
     }
 
@@ -185,7 +190,7 @@ struct NotchPage: View {
             snapshot: model.snapshot, agents: settings.agents, sections: settings.sections,
             statuses: status.statuses, statusProblems: status.problems,
             isRefreshing: model.isRefreshing || status.isRefreshing,
-            sessionsReadAt: { model.sessionsReadAt },
+            sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual); notch.calendar.refresh() },
             onAccountAction: { _, action in leave { model.perform(action) } },
             lid: LidGuard.hasLid ? AppDependencies.shared.lid : nil,
@@ -209,7 +214,7 @@ struct NotchPage: View {
     }
 
     private var extras: NotchExtras {
-        var extras = NotchExtras(addresses: notch.addresses, showsForecast: settings.showsForecast)
+        var extras = NotchExtras(addresses: notch.addresses)
         if notch.calendar.access == .allowed {
             let choices = notch.calendar.calendars
             extras.agenda = notch.calendar.agenda
@@ -239,7 +244,10 @@ struct NotchPage: View {
                 lines: chat.accounts.flatMap { account in
                     chat.notes[account.id, default: []].map { .init(id: $0.id, account: account.id, title: $0.title, text: $0.text, at: $0.at) }
                 },
-                onOpen: { notch.openChat($0) }, onBrowser: { id in leave { chat.openInBrowser(id) } }, onSignIn: { id in leave { chat.signIn(id) } })
+                onOpen: { id, note in
+                    if let note = chat.notes[id, default: []].first(where: { $0.id == note }) { chat.choose(note, of: id) }
+                    notch.openChat(id)
+                }, onBrowser: { id in leave { chat.openInBrowser(id) } }, onSignIn: { id in leave { chat.signIn(id) } })
             if let id = chat.openID, let account = chat.accounts.first(where: { $0.id == id }), let page = chat.view(for: id) {
                 extras.page = AnyView(ChatPageView(name: account.name, page: page, onBack: { chat.openID = nil }, onBrowser: { leave { chat.openInBrowser(id) } }))
             }

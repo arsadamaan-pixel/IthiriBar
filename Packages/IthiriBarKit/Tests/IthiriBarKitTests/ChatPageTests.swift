@@ -16,6 +16,9 @@ import Testing
     #expect(ChatPage.unread(fromTitle: "Google Chat (12)") == 12)
     #expect(ChatPage.unread(fromTitle: "Google Chat") == nil)
     #expect(ChatPage.unread(fromTitle: "Inbox (3)") == nil)
+    #expect(ChatPage.address(forAccount: " a.b@example.com ").absoluteString == "https://mail.google.com/chat/?authuser=a.b@example.com")
+    #expect(ChatPage.address(forAccount: "Work").absoluteString == "https://mail.google.com/chat/")
+    #expect(ChatPage.address(forAccount: "a@example.com&x=1").query()?.contains("&") == false)
     let note = ChatNote(title: String(repeating: "a", count: 201), text: String(repeating: "b", count: 501))
     #expect(note.title.count == 200 && note.text.count == 500)
 }

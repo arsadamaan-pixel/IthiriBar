@@ -104,6 +104,8 @@ struct OverviewContext {
     /// When the sessions were last read; nil before the first time. Asked for by the one
     /// small view that shows it, so that a read which changed nothing redraws only that.
     var sessionsReadAt: () -> Date? = { nil }
+    /// Whether a limit that will not last until its reset says so.
+    var showsForecast = false
     var onRefresh: () -> Void = {}
     /// A button beside an account's problem was pressed.
     var onAccountAction: (Agent, AccountAction) -> Void = { _, _ in }
@@ -114,6 +116,11 @@ struct OverviewContext {
 
     var conversations: [Conversation] {
         snapshot.conversations.filter { agents.contains($0.agent) }
+    }
+
+    /// When `limit` will be full at its present pace, if that is worth a word.
+    func forecast(_ limit: UsageLimit, at now: Date) -> Date? {
+        showsForecast ? UsageForecast.fullAt(limit, now: now, isStale: snapshot.isStale(limit.agent, at: now)) : nil
     }
 
     /// The agents to draw, in the user's order.

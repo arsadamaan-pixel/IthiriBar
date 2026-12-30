@@ -24,7 +24,8 @@ struct ChatCard: View {
     struct Content {
         let accounts: [Account]
         let lines: [Line]
-        var onOpen: (UUID) -> Void = { _ in }
+        /// The account, and the chat announced by that line.
+        var onOpen: (UUID, UUID?) -> Void = { _, _ in }
         var onBrowser: (UUID) -> Void = { _ in }
         var onSignIn: (UUID) -> Void = { _ in }
     }
@@ -72,7 +73,7 @@ struct ChatCard: View {
 
     @ViewBuilder private var quiet: some View {
         ForEach(shown.filter { $0.state == .ready }) { account in
-            Button { chat.onOpen(account.id) } label: {
+            Button { chat.onOpen(account.id, nil) } label: {
                 HStack {
                     Text(chat.accounts.count > 1 ? "\(account.name): \(words(account.unread))" : words(account.unread)).foregroundStyle(ink.secondary)
                     Spacer()
@@ -119,7 +120,7 @@ struct ChatCard: View {
     }
 
     private func row(_ line: Line) -> some View {
-        Button { chat.onOpen(line.account) } label: {
+        Button { chat.onOpen(line.account, line.id) } label: {
             HStack(spacing: 9) {
                 Text(line.title.first.map { String($0).uppercased() } ?? "?").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 24, height: 24).background(ink.level(.warm), in: Circle())

@@ -17,7 +17,7 @@ struct DockWindowView: View {
             presentation: .window,
             route: navigation.route, onNavigate: { navigation.go(to: $0) },
             isRefreshing: model.isRefreshing || status.isRefreshing,
-            sessionsReadAt: { model.sessionsReadAt },
+            sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual) },
             onAccountAction: { _, action in model.perform(action) },
             lid: LidGuard.hasLid ? AppDependencies.shared.lid : nil,

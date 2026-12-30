@@ -245,7 +245,7 @@ struct ChatSettings: View {
                 } label: { Text(account.name) }
             }
             HStack {
-                TextField("Name", text: $name, prompt: Text("Work, Private\u{2026}")).labelsHidden()
+                TextField("Name", text: $name, prompt: Text("Name or e-mail address")).labelsHidden()
                 Button("Add Google account\u{2026}") {
                     let id = chat.add(name: name.trimmingCharacters(in: .whitespaces))
                     name = ""
@@ -256,7 +256,7 @@ struct ChatSettings: View {
         } header: {
             Text("Google Chat Accounts")
         } footer: {
-            Footnote("Each signs in on Google's own page, in a private browser of its own that stays open out of sight; that takes memory for every account. IthiriBar never sees the password. Removing an account deletes everything its browser stored.")
+            Footnote("Each signs in on Google's own page, in a private browser of its own that stays open out of sight; that takes memory for every account. IthiriBar never sees the password. Removing an account deletes everything its browser stored. Named by its e-mail address, an account also opens as itself in your browser.")
         }
         Section {
             Toggle("Show new messages at the notch", isOn: $settings.chatMessages)

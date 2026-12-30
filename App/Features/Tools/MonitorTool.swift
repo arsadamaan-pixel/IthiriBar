@@ -17,21 +17,21 @@ final class MonitorTool {
     private(set) var displays: [Display] = []
     @ObservationIgnored private let worker = MonitorDDC()
     @ObservationIgnored private var observer: NSObjectProtocol?
-    @ObservationIgnored private var started = false
+    @ObservationIgnored var isPanelVisible = false
     @ObservationIgnored private var dimmed = false
     @ObservationIgnored private var generation = 0
 
     init() {
         observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.started else { return }
+                // Closed, only a picture it has darkened concerns it.
+                guard let self, self.isPanelVisible || self.dimmed else { return }
                 self.refresh()
             }
         }
     }
 
     func refresh() {
-        started = true
         generation += 1
         let generation = generation
         let old = Dictionary(uniqueKeysWithValues: displays.map { ($0.id, $0) })

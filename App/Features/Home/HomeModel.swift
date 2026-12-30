@@ -24,7 +24,7 @@ final class HomeModel {
     private func reset() {
         generation += 1
         task?.cancel()
-        preferred = nil; page = nil; status = nil; lights = nil; week = nil; rooms = nil
+        preferred = nil; page = nil; status = nil; lights = nil; week = nil; rooms = nil; planAsked = false
         watch = HomeWatch()
         reschedule()
     }

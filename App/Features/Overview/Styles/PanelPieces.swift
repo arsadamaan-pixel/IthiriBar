@@ -64,6 +64,20 @@ struct LimitSpeech: ViewModifier {
     }
 }
 
+/// "forecast: full in about 1h 37m", under the limit it is about.
+struct ForecastNote: View {
+    let forecast: Date?
+    let now: Date
+    let ink: OrbitInk
+
+    var body: some View {
+        if let forecast {
+            Text("forecast: full in about \(Format.short(forecast.timeIntervalSince(now)))")
+                .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(ink.level(.warm)).lineLimit(1).minimumScaleFactor(0.85)
+        }
+    }
+}
+
 /// A session's row as one sentence for VoiceOver, and its tip.
 struct SessionSpeech: ViewModifier {
     let session: Conversation

@@ -30,7 +30,7 @@ struct TimelineBody: View {
                     ProviderLine(agent: agent, context: context, now: now, ink: ink)
                     ForEach(limits) { limit in
                         ResetRow(limit: limit, title: limits.shortTitle(of: limit),
-                                 isStale: context.snapshot.isStale(agent, at: now), now: now, ink: ink, showsClock: $showsClock)
+                                 isStale: context.snapshot.isStale(agent, at: now), forecast: context.forecast(limit, at: now), now: now, ink: ink, showsClock: $showsClock)
                     }
                     AccountNotice(agent: agent, context: context, ink: ink).padding(.top, 2)
                 }
@@ -78,6 +78,7 @@ private struct ResetRow: View {
     let limit: UsageLimit
     let title: String
     let isStale: Bool
+    let forecast: Date?
     let now: Date
     let ink: OrbitInk
     @Binding var showsClock: Bool
@@ -88,28 +89,31 @@ private struct ResetRow: View {
 
     var body: some View {
         let isNew = limit.hasRolledOver(by: now)
-        HStack(spacing: 0) {
-            // "Weekly · Fable" takes two small lines in a column made for "Current".
-            let isLong = title.contains("\u{00B7}")
-            Text(title.replacingOccurrences(of: " \u{00B7} ", with: "\n"))
-                .font(.system(size: isLong ? 9 : 11.5)).foregroundStyle(ink.secondary)
-                .lineLimit(2).minimumScaleFactor(0.9)
-                .frame(width: Self.scaleStart - (isLong ? 1 : 8), alignment: .leading)
-                .frame(width: Self.scaleStart, alignment: .leading)
-            Button { showsClock.toggle() } label: {
-                track(isNew: isNew).frame(width: Self.scale, height: Self.height).contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                // "Weekly · Fable" takes two small lines in a column made for "Current".
+                let isLong = title.contains("\u{00B7}")
+                Text(title.replacingOccurrences(of: " \u{00B7} ", with: "\n"))
+                    .font(.system(size: isLong ? 9 : 11.5)).foregroundStyle(ink.secondary)
+                    .lineLimit(2).minimumScaleFactor(0.9)
+                    .frame(width: Self.scaleStart - (isLong ? 1 : 8), alignment: .leading)
+                    .frame(width: Self.scaleStart, alignment: .leading)
+                Button { showsClock.toggle() } label: {
+                    track(isNew: isNew).frame(width: Self.scale, height: Self.height).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Text(isNew ? "new" : Format.percent(limit.percentUsed))
+                    .font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                    .contentTransition(.numericText(value: limit.percentUsed))
+                    .foregroundStyle(ink.figure(isNew ? 0 : limit.percentUsed))
+                    .lineLimit(1).fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .buttonStyle(.plain)
-            Text(isNew ? "new" : Format.percent(limit.percentUsed))
-                .font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                .contentTransition(.numericText(value: limit.percentUsed))
-                .foregroundStyle(ink.figure(isNew ? 0 : limit.percentUsed))
-                .lineLimit(1).fixedSize()
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(height: Self.height)
+            ForecastNote(forecast: forecast, now: now, ink: ink)
         }
-        .frame(height: Self.height)
         .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: limit.percentUsed)
-        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock))
+        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock, forecast: forecast))
     }
 
     @ViewBuilder private func track(isNew: Bool) -> some View {

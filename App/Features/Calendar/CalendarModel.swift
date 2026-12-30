@@ -6,7 +6,7 @@ import IthiriBarKit
 @Observable
 final class CalendarModel {
     enum Access { case off, asking, allowed, refused }
-    struct Choice: Identifiable {
+    nonisolated struct Choice: Identifiable, Sendable {
         let id: String
         let title: String
         let account: String
@@ -66,23 +66,34 @@ final class CalendarModel {
         guard !reading else { pending = true; return }
         reading = true
         let version = generation
-        // EventKit objects stay on one actor rather than crossing isolation boundaries.
-        let available = store.calendars(for: .event)
-        calendars = available.map { calendar in
+        // The store may be read from any thread, and one reading runs at a time.
+        nonisolated(unsafe) let source = store
+        Task {
+            let read = await Self.read(source)
+            reading = false
+            if version == generation {
+                (calendars, events) = read
+                tick(now: .now)
+            }
+            if pending { pending = false; refresh() }
+        }
+    }
+
+    /// Away from the main thread: a large calendar would hold up the opening panel.
+    @concurrent nonisolated private static func read(_ store: EKEventStore) async -> ([Choice], [AgendaEvent]) {
+        let calendars = store.calendars(for: .event).map { calendar in
             let source = calendar.source.title
             let text = (source + " " + calendar.title).lowercased()
             let kind = text.contains("google") || text.contains("gmail") ? "Google" : text.contains("icloud") ? "Apple" : source
             return Choice(id: calendar.calendarIdentifier, title: calendar.title, account: source, kind: kind, color: calendar.cgColor)
         }
-        let now = Date(), start = Calendar.current.startOfDay(for: Date())
+        let start = Calendar.current.startOfDay(for: Date())
         let end = Calendar.current.date(byAdding: .day, value: 31, to: start) ?? start
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
-        events = store.events(matching: predicate).filter { $0.attendees?.first(where: { $0.isCurrentUser })?.participantStatus != .declined }.map { event in
+        let events = store.events(matching: predicate).filter { $0.attendees?.first(where: { $0.isCurrentUser })?.participantStatus != .declined }.map { event in
             AgendaEvent(id: "\(event.eventIdentifier ?? "")-\(event.startDate.timeIntervalSince1970)", title: event.title ?? "", start: event.startDate, end: event.endDate, isAllDay: event.isAllDay, account: event.calendar.source.title, calendarID: event.calendar.calendarIdentifier, link: MeetingLink.find(in: [event.url?.absoluteString, event.location, event.notes]))
         }
-        if version == generation { tick(now: now) }
-        reading = false
-        if pending { pending = false; refresh() }
+        return (calendars, events)
     }
 
     func tick(now: Date) {

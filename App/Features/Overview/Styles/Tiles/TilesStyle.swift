@@ -53,9 +53,9 @@ struct TilesBody: View {
         let columns = limits.contains { limits.shortTitle(of: $0).count > 8 } ? 1 : 2
         return VStack(spacing: 5) {
             ForEach(Array(stride(from: 0, to: limits.count, by: columns)), id: \.self) { start in
-                HStack(spacing: 16) {
+                HStack(alignment: .top, spacing: 16) {
                     ForEach(limits[start..<min(start + columns, limits.count)]) { limit in
-                        TileWindow(limit: limit, title: limits.shortTitle(of: limit), now: now, ink: ink, showsClock: $showsClock)
+                        TileWindow(limit: limit, title: limits.shortTitle(of: limit), forecast: context.forecast(limit, at: now), now: now, ink: ink, showsClock: $showsClock)
                     }
                     if columns == 2, start + 1 == limits.count { Color.clear.frame(height: 1) }
                 }
@@ -67,28 +67,32 @@ struct TilesBody: View {
 private struct TileWindow: View {
     let limit: UsageLimit
     let title: String
+    let forecast: Date?
     let now: Date
     let ink: OrbitInk
     @Binding var showsClock: Bool
 
     var body: some View {
         let isNew = limit.hasRolledOver(by: now)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title).foregroundStyle(ink.secondary)
-            Text(isNew ? "new" : Format.percent(limit.percentUsed)).fontWeight(.semibold).monospacedDigit()
-                .foregroundStyle(ink.figure(isNew ? 0 : limit.percentUsed))
-            Spacer(minLength: 4)
-            Button { showsClock.toggle() } label: {
-                Text(limit.resetText(at: now, asClock: showsClock) ?? (isNew ? "" : "no reset time"))
-                    .monospacedDigit().foregroundStyle(ink.secondary).contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(title).foregroundStyle(ink.secondary)
+                Text(isNew ? "new" : Format.percent(limit.percentUsed)).fontWeight(.semibold).monospacedDigit()
+                    .foregroundStyle(ink.figure(isNew ? 0 : limit.percentUsed))
+                Spacer(minLength: 4)
+                Button { showsClock.toggle() } label: {
+                    Text(limit.resetText(at: now, asClock: showsClock) ?? (isNew ? "" : "no reset time"))
+                        .monospacedDigit().foregroundStyle(ink.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .font(.system(size: 11.5))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            ForecastNote(forecast: forecast, now: now, ink: ink)
         }
-        .font(.system(size: 11.5))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity)
-        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock))
+        .modifier(LimitSpeech(limit: limit, now: now, showsClock: $showsClock, forecast: forecast))
     }
 }
 
