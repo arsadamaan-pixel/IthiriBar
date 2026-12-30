@@ -2,10 +2,12 @@ import SwiftUI
 import IthiriBarKit
 
 /// Everything on one page, hanging from the notch: the providers with their limits, the
-/// sessions, and whichever of the calendar, the chats, the home and the tools are turned on.
+/// sessions, and whichever of the calendar, the chats, the tools and the home are turned on.
 /// Always dark, because it goes on from the black of the notch.
 struct NotchOverview: View {
     static let width: CGFloat = 880
+    /// While it holds an account's chats.
+    static let chatWidth: CGFloat = 600
 
     let context: OverviewContext
     let extras: NotchExtras
@@ -24,12 +26,14 @@ struct NotchOverview: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 10)) { timeline in
             VStack(spacing: Self.gap) {
-                header
-                if let page = extras.page { page } else { ViewThatFits(in: .vertical) {
-                    cards(now: timeline.date)
-                    ScrollView { cards(now: timeline.date) }.scrollBounceBehavior(.basedOnSize)
-                } }
-                footer
+                if let page = extras.page { page } else {
+                    header
+                    ViewThatFits(in: .vertical) {
+                        cards(now: timeline.date)
+                        ScrollView { cards(now: timeline.date) }.scrollBounceBehavior(.basedOnSize)
+                    }
+                    footer
+                }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 12)
@@ -66,13 +70,7 @@ struct NotchOverview: View {
                 }
                 .frame(height: extras.agenda.map(rowHeight))
             }
-            if extras.chat != nil || extras.home != nil {
-                HStack(spacing: Self.gap) {
-                    if let chat = extras.chat { ChatCard(chat: chat, now: now, ink: ink) }
-                    if let home = extras.home { HomeCard(home: home, now: now, ink: ink).frame(maxWidth: extras.chat == nil ? .infinity : 304) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            if let chat = extras.chat { ChatCard(chat: chat, now: now, ink: ink).fixedSize(horizontal: false, vertical: true) }
             if extras.hasTools {
                 NotchToolsRow(tools: extras.tools, lid: context.lid, showsDevices: $showsDevices, ink: ink)
             }
@@ -149,7 +147,6 @@ struct NotchExtras {
     /// An event's account in a word, and its calendar's colour.
     var look: (AgendaEvent) -> (account: String, color: Color) = { ($0.account, Palette.agent(.geminiApp, .dark)) }
     var chat: ChatCard.Content?
-    var home: HomeCard.Content?
     /// Stands in place of the cards: a chat being read.
     var page: AnyView?
     var tools: [NotchTool] = []

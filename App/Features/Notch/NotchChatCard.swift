@@ -6,7 +6,7 @@ import IthiriBarKit
 /// page as its notifications; nothing of it is kept.
 struct ChatCard: View {
     struct Account: Identifiable {
-        enum State { case loading, signedOut, ready, unavailable }
+        enum State { case loading, ready, unavailable }
         let id: UUID
         let name: String
         let state: State
@@ -27,8 +27,6 @@ struct ChatCard: View {
         /// The account, and the chat announced by that line.
         var onOpen: (UUID, UUID?) -> Void = { _, _ in }
         var onBrowser: (UUID) -> Void = { _ in }
-        var onSignIn: (UUID) -> Void = { _ in }
-        var onAdd: () -> Void = {}
     }
 
     let chat: Content
@@ -46,32 +44,23 @@ struct ChatCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "bubble.left.and.bubble.right.fill").foregroundStyle(ink.level(.calm)).font(.system(size: 11))
-                Text("Google Chat").font(.system(size: 12.5, weight: .semibold))
-                Spacer()
-                if chat.accounts.isEmpty {
-                    Text("not signed in").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-                    Button("Sign in\u{2026}", action: chat.onAdd).controlSize(.small)
-                } else {
-                    Button(action: chat.onAdd) {
-                        Image(systemName: "plus").font(.system(size: 12)).foregroundStyle(ink.agent(.geminiApp)).contentShape(Rectangle())
+                Text("Google Chat").font(.system(size: 12.5, weight: .semibold)).fixedSize()
+                if chat.accounts.count > 1 {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            tab("All", unread: nil, isOn: chosen == nil) { choice = "" }
+                            ForEach(chat.accounts) { account in tab(account.name, unread: account.unread, isOn: account.id == chosen?.id) { choice = account.id.uuidString } }
+                        }
                     }
-                    .buttonStyle(.plain).tip("Add another Google account").accessibilityLabel("Add another Google account")
+                    .scrollIndicators(.never).padding(.leading, 6)
                 }
+                Spacer(minLength: 0)
                 if let account = chosen ?? chat.accounts.first {
                     Button { chat.onBrowser(account.id) } label: {
                         Image(systemName: "arrow.up.right.square").font(.system(size: 12)).foregroundStyle(ink.agent(.geminiApp)).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).tip("Open Google Chat in the browser").accessibilityLabel("Open Google Chat in the browser")
                 }
-            }
-            if chat.accounts.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        tab("All", unread: nil, isOn: chosen == nil) { choice = "" }
-                        ForEach(chat.accounts) { account in tab(account.name, unread: account.unread, isOn: account.id == chosen?.id) { choice = account.id.uuidString } }
-                    }
-                }
-                .scrollIndicators(.never)
             }
             ForEach(shown.filter { $0.state != .ready }) { problem($0) }
             ForEach(lines.prefix(3)) { row($0) }
@@ -104,12 +93,8 @@ struct ChatCard: View {
     }
 
     private func problem(_ account: Account) -> some View {
-        HStack {
-            Text(account.state == .signedOut ? "\(account.name): signed out" : account.state == .loading ? "\(account.name): loading\u{2026}" : "\(account.name): unavailable")
-                .font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-            Spacer()
-            if account.state == .signedOut { Button("Sign in\u{2026}") { chat.onSignIn(account.id) }.controlSize(.small) }
-        }
+        Text(account.state == .loading ? "\(account.name): loading\u{2026}" : "\(account.name): unavailable")
+            .font(.system(size: 11.5)).foregroundStyle(ink.secondary)
     }
 
     private func tab(_ title: String, unread: Int?, isOn: Bool, action: @escaping () -> Void) -> some View {
@@ -122,7 +107,7 @@ struct ChatCard: View {
                 }
             }
             .font(.system(size: 11.5, weight: isOn ? .semibold : .regular))
-            .padding(.horizontal, 10).padding(.vertical, 4)
+            .padding(.horizontal, 10).padding(.vertical, 3)
             .background(.white.opacity(isOn ? 0.2 : 0.06), in: Capsule())
         }
         .buttonStyle(.plain)
@@ -160,21 +145,28 @@ struct ChatCard: View {
 struct ChatPageView: View {
     let name: String
     let page: WKWebView
+    let notch: CGSize
     let onBack: () -> Void
     let onBrowser: () -> Void
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack {
-                Button(action: onBack) { Label("Back", systemImage: "chevron.left").contentShape(Rectangle()) }.buttonStyle(.plain)
-                Spacer()
-                Text(name).fontWeight(.semibold)
-                Spacer()
+            // Beside the notch, so that no line is lost to it.
+            HStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").contentShape(Rectangle()) }.buttonStyle(.plain).fixedSize()
+                    Text(name).fontWeight(.semibold).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity)
+                Color.clear.frame(width: notch.width)
                 Button("Open in browser", action: onBrowser).buttonStyle(.plain).foregroundStyle(NotchOverview.ink.agent(.geminiApp))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: 12))
             .padding(.horizontal, 6)
-            WebPage(page: page).frame(height: 480).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(height: max(notch.height, 32))
+            WebPage(page: page).frame(height: 380).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -184,6 +176,7 @@ struct ChatPageView: View {
         func updateNSView(_ view: NSView, context: Context) {
             guard page.superview !== view else { return }
             view.subviews.forEach { $0.removeFromSuperview() }
+            page.pageZoom = 0.8
             page.frame = view.bounds
             page.autoresizingMask = [.width, .height]
             view.addSubview(page)

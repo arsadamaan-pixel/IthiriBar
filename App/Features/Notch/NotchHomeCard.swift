@@ -2,7 +2,7 @@ import SwiftUI
 import IthiriBarKit
 
 /// Whether the user's smart home is connected and works; a click opens its own page.
-struct HomeCard: View {
+struct HomeTile: View {
     struct Content {
         /// Off: no address has been entered yet.
         let reach: HomeModel.Reach
@@ -17,44 +17,33 @@ struct HomeCard: View {
 
     var body: some View {
         if home.reach == .off {
-            HStack(spacing: 6) {
-                title
-                Spacer()
-                Text("not set up").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-                Button("Add\u{2026}", action: home.onSetUp).controlSize(.small).accessibilityLabel("Add your smart home's address")
+            NotchTile(title: "Smart home", symbol: "house.fill", note: "", noteColor: ink.secondary, ink: ink) {
+                HStack {
+                    Text("Not set up").foregroundStyle(ink.secondary)
+                    Spacer(minLength: 4)
+                    NotchPill(title: "Add\u{2026}", action: home.onSetUp).accessibilityLabel("Add your smart home's address")
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .notchCard()
         } else {
             Button(action: home.onOpen) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        title
-                        Spacer()
-                        Label(connection, systemImage: symbol).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(tone)
-                        Image(systemName: "arrow.up.right.square").font(.system(size: 12)).foregroundStyle(ink.agent(.geminiApp))
+                NotchTile(title: "Smart home", symbol: "house.fill", note: "", noteColor: ink.secondary, ink: ink) {
+                    HStack(spacing: 5) {
+                        Image(systemName: symbol)
+                        Text(connection).fontWeight(.semibold).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Image(systemName: "arrow.up.right.square").foregroundStyle(ink.agent(.geminiApp))
                     }
-                    ForEach(explanation, id: \.self) {
-                        Text($0).font(.system(size: 11.5)).foregroundStyle(ink.secondary).lineLimit(3).multilineTextAlignment(.leading)
-                    }
+                    .foregroundStyle(tone)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .notchCard()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .tip(connection, (explanation + ["Click to open its page."]).joined(separator: " "))
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Smart home, \(connection)")
             .accessibilityValue(explanation.joined(separator: ". "))
             .accessibilityHint("Opens your smart home's page")
-        }
-    }
-
-    private var title: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "house.fill").foregroundStyle(tone).font(.system(size: 12))
-            Text("Smart home").font(.system(size: 12.5, weight: .semibold)).fixedSize()
         }
     }
 

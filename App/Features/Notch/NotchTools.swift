@@ -23,6 +23,7 @@ enum NotchTool: Identifiable {
     case windows(isInstalled: Bool, move: (WindowTool.Move) -> Void)
     case lid
     case monitor([Monitor], set: (UInt32, Double) -> Void)
+    case home(HomeTile.Content)
 
     var id: Int {
         switch self {
@@ -30,6 +31,7 @@ enum NotchTool: Identifiable {
         case .windows: 1
         case .lid: 2
         case .monitor: 3
+        case .home: 4
         }
     }
 }
@@ -54,6 +56,7 @@ struct NotchToolsRow: View {
                     case .windows(let isInstalled, let move): windowsTile(isInstalled, move)
                     case .lid: if let lid { LidTile(lid: lid, ink: ink) }
                     case .monitor(let displays, let set): monitorTile(displays, set)
+                    case .home(let home): HomeTile(home: home, now: .now, ink: ink)
                     }
                 }
             }
@@ -74,7 +77,7 @@ struct NotchToolsRow: View {
         case .failed: ("Failed", "It did not answer", ink.level(.warm))
         case .ready(let status):
             switch status.state {
-            case .connected: ("Connected", { "\($0) other\($0 == 1 ? "" : "s") online" }(status.devices.filter { $0.isOnline && !$0.isSelf }.count), ink.level(.calm))
+            case .connected: ("On", { "\($0) online" }(status.devices.filter { $0.isOnline && !$0.isSelf }.count), ink.level(.calm))
             case .stopped: ("Off", "Not connected", ink.secondary)
             case .signedOut: ("Signed out", "Needs a sign-in", ink.level(.warm))
             case .other(let word): (word, "", ink.secondary)
@@ -164,7 +167,7 @@ private struct LidTile: View {
 }
 
 /// The name and state of a tool, then its controls.
-private struct NotchTile<Content: View>: View {
+struct NotchTile<Content: View>: View {
     let title: String
     let symbol: String
     let note: String
@@ -176,9 +179,9 @@ private struct NotchTile<Content: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 11)).frame(width: 16)
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(title).font(.system(size: 12.5, weight: .semibold)).layoutPriority(1)
                 Spacer(minLength: 4)
-                Text(note).font(.system(size: 11)).foregroundStyle(noteColor)
+                Text(note).font(.system(size: 11)).foregroundStyle(noteColor).minimumScaleFactor(0.8)
             }
             .lineLimit(1)
             content.font(.system(size: 11.5)).frame(minHeight: 26)

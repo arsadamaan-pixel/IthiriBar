@@ -263,10 +263,9 @@ struct ChatSettings: View {
         } header: {
             Text("Google Chat Accounts")
         } footer: {
-            Footnote("Each signs in on Google's own page, in a private browser of its own that stays open out of sight; that takes memory for every account. IthiriBar never sees the password. Removing an account deletes everything its browser stored. Named by its e-mail address, an account also opens as itself in your browser.")
+            Footnote("The panel shows the accounts that are signed in here. Each signs in on Google's own page, in a private browser of its own that stays open out of sight; that takes memory for every account. IthiriBar never sees the password. Removing an account deletes everything its browser stored. Named by its e-mail address, an account also opens as itself in your browser.")
         }
         Section {
-            Toggle("Offer Google Chat in the panel", isOn: $settings.showsChat).disabled(!chat.accounts.isEmpty)
             Toggle("Show new messages at the notch", isOn: $settings.chatMessages)
             Toggle("Hide names and text there", isOn: $settings.chatHidesText).disabled(!settings.chatMessages)
         } footer: {

@@ -29,6 +29,7 @@ final class NotchCoordinator {
         self.settings = settings
         self.model = model
         self.notifier = notifier
+        panel.pageWidth = { [chat] in chat.openID.flatMap(chat.view(for:)) == nil ? NotchOverview.width : NotchOverview.chatWidth }
         chat.onNote = { [weak self] in self?.chatArrived($0, $1) }
         home.onTransition = { [weak self] in self?.homeChanged($0, $1) }
     }
@@ -240,37 +241,37 @@ struct NotchPage: View {
                 return (choice?.kind ?? event.account, choice?.color.map { Color(cgColor: $0) } ?? Palette.agent(.geminiApp, .dark))
             }
         }
-        let home = notch.home
-        if settings.showsHome || home.reach != .off {
-            extras.home = HomeCard.Content(reach: home.reach, status: home.status,
-                                           onOpen: { if let page = home.page { leave { NSWorkspace.shared.open(page) } } },
-                                           onSetUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.home) } })
-        }
         let chat = notch.chat
-        if settings.showsChat || !chat.accounts.isEmpty {
+        // Signing in is a matter of Settings alone: an account that is signed out is not shown here.
+        let signedIn = chat.accounts.filter { chat.state(of: $0.id) != .signedOut }
+        if !signedIn.isEmpty {
             extras.chat = ChatCard.Content(
-                accounts: chat.accounts.map { account in
+                accounts: signedIn.map { account in
                     let state: ChatCard.Account.State = switch chat.state(of: account.id) {
-                    case .loading: .loading
-                    case .signedOut: .signedOut
+                    case .loading, .signedOut: .loading
                     case .ready: .ready
                     case .unavailable: .unavailable
                     }
                     return .init(id: account.id, name: account.name, state: state, unread: chat.unread(of: account.id))
                 },
-                lines: chat.accounts.flatMap { account in
+                lines: signedIn.flatMap { account in
                     chat.notes[account.id, default: []].map { .init(id: $0.id, account: account.id, title: $0.title, text: $0.text, at: $0.at) }
                 },
                 onOpen: { id, note in
                     if let note = chat.notes[id, default: []].first(where: { $0.id == note }) { chat.choose(note, of: id) }
                     notch.openChat(id)
-                }, onBrowser: { id in leave { chat.openInBrowser(id) } }, onSignIn: { id in leave { chat.signIn(id) } },
-                onAdd: { leave { chat.addAndSignIn() } })
+                }, onBrowser: { id in leave { chat.openInBrowser(id) } })
             if let id = chat.openID, let account = chat.accounts.first(where: { $0.id == id }), let page = chat.view(for: id) {
-                extras.page = AnyView(ChatPageView(name: account.name, page: page, onBack: { chat.openID = nil }, onBrowser: { leave { chat.openInBrowser(id) } }))
+                extras.page = AnyView(ChatPageView(name: account.name, page: page, notch: notch.panel.notch?.size ?? .zero, onBack: { chat.openID = nil }, onBrowser: { leave { chat.openInBrowser(id) } }))
             }
         }
         extras.tools = settings.tools.compactMap(tool)
+        let home = notch.home
+        if settings.showsHome || home.reach != .off {
+            extras.tools.append(.home(.init(reach: home.reach, status: home.status,
+                                            onOpen: { if let page = home.page { leave { NSWorkspace.shared.open(page) } } },
+                                            onSetUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.home) } })))
+        }
         extras.onSession = { session in leave { SessionWindow.open(session) } }
         extras.onHistory = { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.history) } }
         return extras

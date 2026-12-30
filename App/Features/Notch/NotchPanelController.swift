@@ -35,6 +35,8 @@ final class NotchPanelController {
     var drawsMissingNotch = false { didSet { if drawsMissingNotch != oldValue { placeAll() } } }
     var opensByPointer = true
     var root: (() -> AnyView)?
+    /// Asked while drawing: a page may be narrower than the others.
+    var pageWidth: () -> CGFloat = { NotchOverview.width }
     var onOpened: (() -> Void)?
     var onClosed: (() -> Void)?
     var onNotchChanged: (() -> Void)?
@@ -258,7 +260,7 @@ final class NotchPanelController {
     private func show(size: CGSize) {
         guard let notch, let screen, let panel else { return }
         panel.setFrame(NotchGeometry.frame(size: size, notch: notch, screen: screen.frame), display: false)
-        let view = NotchRootView(state: state, page: root ?? { AnyView(EmptyView()) },
+        let view = NotchRootView(state: state, page: root ?? { AnyView(EmptyView()) }, pageWidth: pageWidth,
                                  room: CGSize(width: screen.frame.width - 16, height: screen.frame.height - 60)) { [weak self] in self?.measured($0) }
         let host = NotchHostingView(rootView: view)
         host.sizingOptions = []
@@ -395,6 +397,7 @@ struct NotchShape: Shape {
 private struct NotchRootView: View {
     let state: NotchState
     let page: () -> AnyView
+    let pageWidth: () -> CGFloat
     /// The most the display has room for.
     let room: CGSize
     let onSize: (CGSize) -> Void
@@ -404,7 +407,7 @@ private struct NotchRootView: View {
             Group {
                 switch state.content {
                 case .nothing: EmptyView()
-                case .panel: page().frame(width: min(NotchOverview.width, room.width)).frame(maxHeight: room.height).fixedSize(horizontal: false, vertical: true)
+                case .panel: page().frame(width: min(pageWidth(), room.width)).frame(maxHeight: room.height).fixedSize(horizontal: false, vertical: true)
                 case .message(let message): NotchMessageView(message: message, notch: state.notch)
                 }
             }
