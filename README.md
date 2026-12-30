@@ -61,8 +61,7 @@ If your SDK is somewhere else, set `SDKROOT` first. The macOS 27 SDK does not wo
 <summary>Run the tests</summary>
 
 ```sh
-cd Packages/IthiriBarKit
-SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift test
+scripts/test.sh
 ```
 
 </details>
