@@ -1,6 +1,7 @@
 import AppKit
 
 enum WindowTool {
+    static let home = URL(string: "https://github.com/MrKai77/Loop")!
     static var isInstalled: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.MrKai77.Loop") != nil }
 
     enum Move: CaseIterable {

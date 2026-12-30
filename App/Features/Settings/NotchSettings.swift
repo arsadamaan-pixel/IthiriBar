@@ -92,12 +92,38 @@ struct CalendarSettings: View {
     private var accounts: [String] { Set(calendar.calendars.map(\.account)).sorted() }
 }
 
+/// The window buttons, and the separate app that they need.
+struct LoopSettings: View {
+    @Environment(AppSettings.self) private var settings
+    @State private var isInstalled = WindowTool.isInstalled
+
+    var body: some View {
+        Section {
+            LabeledContent("Loop") {
+                Label(isInstalled ? "Installed" : "Not installed", systemImage: isInstalled ? "checkmark.circle.fill" : "xmark.circle")
+                    .foregroundStyle(isInstalled ? .green : .secondary)
+            }
+            LabeledContent("Source code and download") { Link("github.com/MrKai77/Loop", destination: WindowTool.home) }
+        } header: {
+            Text("The App Loop")
+        } footer: {
+            Footnote("The window buttons need Loop, a free, open-source app by another author. It is not part of IthiriBar: install it from its own page, open it once and give it the Accessibility permission it asks for. Everything else in IthiriBar works without it.")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in isInstalled = WindowTool.isInstalled }
+        Section {
+            Toggle("Show the window buttons in the notch panel", isOn: Binding(get: { settings.tools.contains(.windows) }, set: { settings.setTool(.windows, $0) }))
+        } footer: {
+            Footnote("Left half, right half, full size and centre, for the window in front.")
+        }
+    }
+}
+
 struct ToolSettings: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
         Section {
-            ForEach(AppSettings.Tool.allCases.filter { $0 != .lid || LidGuard.hasLid }, id: \.self) { tool in
+            ForEach(AppSettings.Tool.allCases.filter { $0 != .windows && ($0 != .lid || LidGuard.hasLid) }, id: \.self) { tool in
                 Toggle(isOn: Binding(get: { settings.tools.contains(tool) }, set: { settings.setTool(tool, $0) })) {
                     Text(tool.title)
                     Text(says(tool)).font(.footnote).foregroundStyle(.secondary)
@@ -106,14 +132,14 @@ struct ToolSettings: View {
         } header: {
             Text("In the Notch Panel's Last Row")
         } footer: {
-            Footnote("Each is asked only while the panel is open.")
+            Footnote("Each is asked only while the panel is open. The window buttons are under Loop.")
         }
     }
 
     private func says(_ tool: AppSettings.Tool) -> String {
         switch tool {
         case .tailscale: "Devices, addresses, exit node, connect and disconnect, through Tailscale's own program."
-        case .windows: "Moves the window in front, through the app Loop."
+        case .windows: ""
         case .lid: "Keeps the Mac working with its lid closed. It ends at \(LidRule.lowestBattery)% battery, when too hot, and when IthiriBar quits."
         case .monitor: "Brightness of external monitors. One that does not answer is only darkened in software."
         }

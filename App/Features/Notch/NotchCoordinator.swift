@@ -286,7 +286,7 @@ struct NotchPage: View {
                                     setExitNode: { address in Task { await tailscale.setExitNode(address) } },
                                     openApp: { leave { TailscaleTool.openApp() } }))
         case .windows:
-            return .windows(isInstalled: WindowTool.isInstalled) { move in leave { move.perform() } }
+            return .windows(isInstalled: WindowTool.isInstalled, getLoop: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.loop) } }) { move in leave { move.perform() } }
         case .lid: return LidGuard.hasLid ? .lid : nil
         case .monitor:
             let monitor = notch.monitor

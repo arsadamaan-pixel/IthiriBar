@@ -20,7 +20,7 @@ enum NotchTool: Identifiable {
     }
 
     case tailscale(Tailscale)
-    case windows(isInstalled: Bool, move: (WindowTool.Move) -> Void)
+    case windows(isInstalled: Bool, getLoop: () -> Void = {}, move: (WindowTool.Move) -> Void)
     case lid
     case monitor([Monitor], set: (UInt32, Double) -> Void)
     case home(HomeTile.Content)
@@ -53,7 +53,7 @@ struct NotchToolsRow: View {
                 ForEach(tools) { tool in
                     switch tool {
                     case .tailscale(let value): tailscaleTile(value)
-                    case .windows(let isInstalled, let move): windowsTile(isInstalled, move)
+                    case .windows(let isInstalled, let getLoop, let move): windowsTile(isInstalled, getLoop, move)
                     case .lid: if let lid { LidTile(lid: lid, ink: ink) }
                     case .monitor(let displays, let set): monitorTile(displays, set)
                     case .home(let home): HomeTile(home: home, now: .now, ink: ink)
@@ -110,7 +110,7 @@ struct NotchToolsRow: View {
             .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
     }
 
-    private func windowsTile(_ isInstalled: Bool, _ move: @escaping (WindowTool.Move) -> Void) -> some View {
+    private func windowsTile(_ isInstalled: Bool, _ getLoop: @escaping () -> Void, _ move: @escaping (WindowTool.Move) -> Void) -> some View {
         NotchTile(title: "Windows", symbol: "macwindow", note: isInstalled ? "Loop" : "", noteColor: ink.secondary, ink: ink) {
             if isInstalled {
                 HStack(spacing: 6) {
@@ -123,7 +123,11 @@ struct NotchToolsRow: View {
                     }
                 }
             } else {
-                Text("Loop is not installed").foregroundStyle(ink.secondary)
+                HStack {
+                    Text("Needs Loop").foregroundStyle(ink.secondary)
+                    Spacer(minLength: 4)
+                    NotchPill(title: "Get it\u{2026}", action: getLoop)
+                }
             }
         }
     }

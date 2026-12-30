@@ -58,6 +58,7 @@ You need:
 
 - macOS 26 or later. Tested on macOS 27.3 with Apple silicon only.
 - The command line tools of the providers you use, signed in: `codex`, `claude` and `agy`. The Gemini app needs no tool.
+- Only for the window buttons: the free app [Loop](https://github.com/MrKai77/Loop), installed separately. **Settings > Loop** says whether it is there.
 
 Xcode is not needed. Install Apple's Command Line Tools with the macOS 26.5 SDK, then:
 
