@@ -150,10 +150,11 @@ final class AgentsModel {
         }
     }
 
-    func readSessions() async {
+    /// Closed, nobody sees which models were used last, and finding out costs a third of it all.
+    func readSessions(withLastModels: Bool = true) async {
         guard !showsSampleData else { return }
         let sessions = await monitor.read(agents: Set(agents))
-        let lastModels = await monitor.lastModels(agents: Set(agents))
+        let lastModels = withLastModels ? await monitor.lastModels(agents: Set(agents)) : snapshot.lastModels
         sessionsReadAt = .now
         if !showsSampleData, lastModels != snapshot.lastModels { snapshot.lastModels = lastModels }
         guard !showsSampleData, sessions != snapshot.conversations else { return }

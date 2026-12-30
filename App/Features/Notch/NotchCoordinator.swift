@@ -97,7 +97,7 @@ final class NotchCoordinator {
         while !Task.isCancelled {
             if !AgentsModel.isDisplayAsleep, !settings.showsSampleData {
                 // An open panel reads them itself, more often.
-                if !model.isPopoverVisible { await model.readSessions() }
+                if !model.isPopoverVisible { await model.readSessions(withLastModels: false) }
                 guard !Task.isCancelled else { return }
                 for event in turns.observe(model.snapshot.conversations, now: .now) { say(event) }
                 turn += 1
