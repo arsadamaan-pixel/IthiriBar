@@ -25,7 +25,9 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
     @ObservationIgnored private var retries: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var windows: [UUID: NSWindow] = [:]
     @ObservationIgnored private var started = false
-    private static let url = URL(string: "https://chat.google.com/")!
+    /// By way of the sign-in, which lets a signed-in account straight through: Chat's own address
+    /// shows an advertisement to one that is not.
+    private static let url = URL(string: "https://accounts.google.com/ServiceLogin?continue=https://chat.google.com/")!
     private static let key = "chatAccounts"
 
     override init() {
@@ -144,6 +146,9 @@ final class ChatModel: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDel
     private func makePage(_ id: UUID) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = WKWebsiteDataStore(forIdentifier: id)
+        // Google Chat turns a browser away that does not name itself. This is Safari's own engine, which has macOS's version.
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        config.applicationNameForUserAgent = "Version/\(system.majorVersion).\(system.minorVersion) Safari/605.1.15"
         config.userContentController.add(WeakChatHandler(self, id: id), name: "chatNote")
         config.userContentController.addUserScript(WKUserScript(source: Self.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 820, height: 480), configuration: config)
