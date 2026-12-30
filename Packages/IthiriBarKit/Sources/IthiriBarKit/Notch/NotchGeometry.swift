@@ -9,6 +9,13 @@ public enum NotchGeometry {
         return CGRect(x: left.maxX, y: screen.maxY - safeTop, width: right.minX - left.maxX, height: safeTop)
     }
 
+    /// Where a notch is drawn on a display without one: in the middle of the menu bar and as
+    /// high as that, or of a usual height while the menu bar is hidden.
+    public static func drawnNotch(screen: CGRect, visible: CGRect) -> CGRect {
+        let bar = screen.maxY - visible.maxY, height = bar > 0 ? bar : 30
+        return CGRect(x: (screen.midX - 185 / 2).rounded(), y: screen.maxY - height, width: 185, height: height)
+    }
+
     /// A panel of `size` hanging from the top edge, centred on the notch. It is made smaller
     /// where the display is, and moved where it would stand out over the side.
     public static func frame(size: CGSize, notch: CGRect, screen: CGRect, margin: CGFloat = 8) -> CGRect {

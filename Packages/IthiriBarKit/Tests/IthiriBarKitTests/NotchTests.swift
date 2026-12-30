@@ -13,6 +13,12 @@ import Testing
         #expect(NotchGeometry.notch(screen: screen, safeTop: 32, left: left, right: nil) == nil)
     }
 
+    @Test func drawnNotchIsInTheMiddleOfTheMenuBar() {
+        let monitor = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+        #expect(NotchGeometry.drawnNotch(screen: monitor, visible: CGRect(x: 0, y: 70, width: 2560, height: 1339)) == CGRect(x: 1188, y: 1409, width: 185, height: 31))
+        #expect(NotchGeometry.drawnNotch(screen: monitor, visible: monitor).height == 30)
+    }
+
     @Test func panelHangsFromTheTopInTheMiddle() {
         let notch = CGRect(x: 663.5, y: 950, width: 185, height: 32)
         #expect(NotchGeometry.frame(size: .init(width: 860, height: 500), notch: notch, screen: screen) == CGRect(x: 326, y: 482, width: 860, height: 500))

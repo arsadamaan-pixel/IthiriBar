@@ -7,7 +7,7 @@ import IthiriBarKit
 @Observable
 final class NotchCoordinator {
     @ObservationIgnored let panel = NotchPanelController()
-    @ObservationIgnored private let sign = NotchSignController()
+    @ObservationIgnored private var signs: [NotchSignController] = []
     let calendar = CalendarModel()
     let tailscale = TailscaleTool()
     let home = HomeModel()
@@ -39,13 +39,15 @@ final class NotchCoordinator {
 
     private func observe() {
         let wished = withObservationTracking {
-            (enabled: settings.notchEnabled, pointer: settings.notchOpensByPointer, sign: settings.notchShowsSign,
+            (enabled: settings.notchEnabled, draws: settings.hidesMenuBarItem, pointer: settings.notchOpensByPointer, sign: settings.notchShowsSign,
              messages: settings.notchTellsFinished || settings.notchTellsWaiting, calendar: settings.calendarEnabled,
              hidden: settings.hiddenCalendars, tools: settings.tools, addresses: settings.homeAddresses, homeMessages: settings.homeMessages)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }
         panel.opensByPointer = wished.pointer
+        // Without the menu bar item the notch is the only way in, so each display has one.
+        panel.drawsMissingNotch = wished.draws
         panel.isEnabled = wished.enabled
         // Nothing shows them without the notch panel, so nothing is asked either.
         calendar.hidden = wished.hidden
@@ -158,24 +160,31 @@ final class NotchCoordinator {
     // MARK: Live sign
 
     private func showSign() {
-        guard settings.notchEnabled, settings.notchShowsSign, !panel.isOpen, let notch = panel.notch else { return sign.show(nil, at: nil) }
+        guard settings.notchEnabled, settings.notchShowsSign, !panel.isOpen else { return show(nil) }
         let now = Date()
         if let next = calendar.agenda.next, calendar.access == .allowed, (0...600).contains(next.start.timeIntervalSince(now)) {
-            return sign.show(.meeting("in \(max(1, Int((next.start.timeIntervalSince(now) / 60).rounded(.up)))) min"), at: notch)
+            return show(.meeting("in \(max(1, Int((next.start.timeIntervalSince(now) / 60).rounded(.up)))) min"))
         }
         let turns = WorkingAgents.turns(model.snapshot, order: model.agents)
-        guard !turns.isEmpty else { return sign.show(nil, at: nil) }
+        guard !turns.isEmpty else { return show(nil) }
         switch turns[turn % turns.count] {
         case .limits(let agent):
             let limits = WorkingAgents.limits(of: agent, in: model.snapshot, at: now)
-            sign.show(.agent(agent, left: figure("5h", limits.short, now: now), right: figure("Week", limits.weekly, now: now)), at: notch)
+            show(.agent(agent, left: figure("5h", limits.short, now: now), right: figure("Week", limits.weekly, now: now)))
         case .session(let session):
             let sessions = model.snapshot.conversations, working = sessions.filter(\.isBusy).count
-            sign.show(.agent(session.agent,
-                             left: .init(name: "", value: session.isWaiting ? "Waits" : "Working", detail: session.project,
-                                         color: Palette.nsColor(session.isWaiting ? .warm : .calm, dark: true)),
-                             right: .init(name: "", value: "\(working) working", detail: "\(sessions.count) open", color: .white)), at: notch)
+            show(.agent(session.agent,
+                        left: .init(name: "", value: session.isWaiting ? "Waits" : "Working", detail: session.project,
+                                    color: Palette.nsColor(session.isWaiting ? .warm : .calm, dark: true)),
+                        right: .init(name: "", value: "\(working) working", detail: "\(sessions.count) open", color: .white)))
         }
+    }
+
+    /// The same beside each notch.
+    private func show(_ content: NotchSignController.Content?) {
+        let notches = content == nil ? [] : panel.notches
+        while signs.count < notches.count { signs.append(NotchSignController()) }
+        for (index, sign) in signs.enumerated() { sign.show(content, at: notches.indices.contains(index) ? notches[index] : nil) }
     }
 
     private func figure(_ name: String, _ limit: UsageLimit?, now: Date) -> NotchSignController.Figure {

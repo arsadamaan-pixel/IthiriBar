@@ -40,7 +40,7 @@
 
 ## At the notch
 
-On a Mac with a notch, rest the pointer on it or click it: a panel opens with everything on one page. The menu bar item stays, also on Macs without a notch.
+On a Mac with a notch, rest the pointer on it or click it: a panel opens with everything on one page. The menu bar item stays, also on Macs without a notch. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in.
 
 - **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. It can cover long menus.

@@ -18,12 +18,12 @@ struct NotchSettings: View {
                 ShortcutField(shortcut: settings.shortcut) { AppDependencies.shared.setShortcut($0) }
             }
         } footer: {
-            Footnote((hasNotch ? "" : "No display with a notch is in use now. ") + "A click on the notch opens the panel too, and it then stays until you click elsewhere or press Escape. Without a notch the shortcut opens the menu bar panel.")
+            Footnote((hasNotch ? "" : "No display with a notch is in use now. ") + "A click on the notch opens the panel too, and it then stays until you click elsewhere or press Escape. Without a notch the shortcut opens the menu bar panel, unless the menu bar item is hidden.")
         }
         Section {
             Toggle("Hide the menu bar item while the notch panel is available", isOn: $settings.hidesMenuBarItem).disabled(!settings.notchEnabled)
         } footer: {
-            Footnote("It comes back by itself when no display with a notch is in use, and while \"Lid closed\" keeps the Mac awake.")
+            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. The item comes back while \"Lid closed\" keeps the Mac awake.")
         }
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
