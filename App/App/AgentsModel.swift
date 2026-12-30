@@ -150,11 +150,11 @@ final class AgentsModel {
         }
     }
 
-    /// Closed, nobody sees which models were used last, and finding out costs a third of it all.
-    func readSessions(withLastModels: Bool = true) async {
+    /// `brief` while no panel is open: then nobody sees tokens or the models used last.
+    func readSessions(brief: Bool = false) async {
         guard !showsSampleData else { return }
-        let sessions = await monitor.read(agents: Set(agents))
-        let lastModels = withLastModels ? await monitor.lastModels(agents: Set(agents)) : snapshot.lastModels
+        let sessions = await monitor.read(agents: Set(agents), brief: brief)
+        let lastModels = brief ? snapshot.lastModels : await monitor.lastModels(agents: Set(agents))
         sessionsReadAt = .now
         if !showsSampleData, lastModels != snapshot.lastModels { snapshot.lastModels = lastModels }
         guard !showsSampleData, sessions != snapshot.conversations else { return }

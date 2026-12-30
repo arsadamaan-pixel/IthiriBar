@@ -24,9 +24,9 @@ public enum ProcessTree {
         }
     }
 
-    /// Every process whose executable path contains `needle`, with its working directory.
+    /// Every process whose executable has a wanted name, with its working directory.
     /// Answered by libproc; a process that refuses (another user's) is skipped.
-    public static func processes(whosePathContains needle: String) -> [RunningProcess] {
+    public static func processes(named isWanted: (Substring) -> Bool) -> [RunningProcess] {
         var count = proc_listpids(UInt32(PROC_ALL_PIDS), 0, nil, 0)
         guard count > 0 else { return [] }
         var pids = [pid_t](repeating: 0, count: Int(count) / MemoryLayout<pid_t>.size + 64)
@@ -37,7 +37,7 @@ public enum ProcessTree {
             var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
             guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { continue }
             let path = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
-            guard path.contains(needle) else { continue }
+            guard isWanted(path[(path.lastIndex(of: "/").map(path.index(after:)) ?? path.startIndex)...]) else { continue }
             var info = proc_vnodepathinfo()
             let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
             guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { continue }

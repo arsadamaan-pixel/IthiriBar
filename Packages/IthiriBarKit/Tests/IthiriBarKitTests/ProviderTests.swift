@@ -153,6 +153,19 @@ struct SessionMonitorTests {
         #expect(waiting.isWaiting && !waiting.isBusy && waiting.folder == "/Users/me/demo app")
         _ = try write(#"{"pid":101,"sessionId":"s1","status":"something new"}"#, ".claude/sessions/101.json")
         #expect(await monitor.read(agents: [.claude]).first?.isWaiting == false)
+        // Briefly: at work, nothing new is read; stopped, its last words are; tokens wait for a full reading.
+        let transcript = ".claude/projects/-Users-me-demo-app/s1.jsonl", busy = #"{"pid":101,"sessionId":"s1","status":"busy"}"#
+        _ = try write(busy, ".claude/sessions/101.json")
+        let grown = try #require(FileHandle(forWritingAtPath: home.url.appendingPathComponent(transcript).path))
+        try grown.seekToEnd()
+        try grown.write(contentsOf: Data((#"{"type":"assistant","message":{"id":"m2","model":"claude-opus-5","usage":{"input_tokens":50,"output_tokens":5},"content":[{"type":"text","text":"Ready."}]}}"# + "\n").utf8))
+        try grown.close()
+        let atWork = try #require(await monitor.read(agents: [.claude], brief: true).first)
+        #expect(atWork.isBusy && atWork.name == "Done." && atWork.tokens?.total == 111)
+        _ = try write(#"{"pid":101,"sessionId":"s1","status":"idle"}"#, ".claude/sessions/101.json")
+        let stopped = try #require(await monitor.read(agents: [.claude], brief: true).first)
+        #expect(!stopped.isBusy && stopped.name == "Ready." && stopped.tokens?.total == 111)
+        #expect(await monitor.read(agents: [.claude]).first?.tokens?.total == 166)
     }
 
     @Test func theLastModelIsTheNewestRecordsOwnAndGeminiAppConversationsAreItsOwn() async throws {

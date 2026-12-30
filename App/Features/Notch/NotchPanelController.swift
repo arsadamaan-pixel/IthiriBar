@@ -112,7 +112,8 @@ final class NotchPanelController {
 
     private func pointer(isInside: Bool) {
         pointerWait?.cancel()
-        if !isInside { waitsForPointerToLeave = false }
+        // The shrinking window says "left" too while the pointer rests on the notch.
+        if !isOverNotch { waitsForPointerToLeave = false }
         guard opensByPointer, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
         pointerWait = Task { [weak self] in
             try? await Task.sleep(for: isInside ? Self.restBeforeOpening : Self.restBeforeClosing)
@@ -123,6 +124,8 @@ final class NotchPanelController {
             isInside ? self.open(pinned: false) : self.close()
         }
     }
+
+    private var isOverNotch: Bool { notch?.insetBy(dx: 0, dy: -1).contains(NSEvent.mouseLocation) == true }
 
     /// A click on the notch, open or closed.
     func clicked() {
@@ -183,7 +186,7 @@ final class NotchPanelController {
         isShowingMessage = false
         clickMonitors.compactMap { $0 }.forEach(NSEvent.removeMonitor)
         clickMonitors = []
-        waitsForPointerToLeave = notch?.insetBy(dx: 0, dy: -1).contains(NSEvent.mouseLocation) == true
+        waitsForPointerToLeave = isOverNotch
         if wasOpen { onClosed?() }
         panel?.hasShadow = false
         if panel?.takesKeyboard == true {

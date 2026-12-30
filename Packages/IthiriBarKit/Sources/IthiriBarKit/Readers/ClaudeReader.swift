@@ -207,4 +207,9 @@ public enum ClaudeReader {
         return ContextUse(percent: percent, tokens: tokens, model: model.map(Prose.modelName),
                           effort: effort, branch: branch, lastSaid: lastSaid)
     }
+
+    /// One picture or tool answer can be longer than the usual tail; then it looks further.
+    static func contextUse(at url: URL) -> ContextUse? {
+        [256 * 1024, 8 * 1024 * 1024].lazy.compactMap { FileTail.read(url, bytes: $0).flatMap(contextUse(fromTranscript:)) }.first
+    }
 }

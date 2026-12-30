@@ -21,6 +21,7 @@ public actor SessionMonitor {
 
     private var claudeFiles: [String: URL] = [:]
     private var claude: [URL: Cached<ClaudeTranscript>] = [:]
+    private var claudeWords: [URL: Cached<ClaudeReader.ContextUse?>] = [:]
     private var codex: [URL: Cached<CodexSession>] = [:]
     private var antigravity: [URL: Cached<AntigravityReader.Usage>] = [:]
     /// For `lastModels`: the newest Codex session's, and each Gemini app conversation's.
@@ -38,7 +39,7 @@ public actor SessionMonitor {
     }
 
     init(home: URL,
-         processes: @escaping @Sendable () -> [ProcessTree.RunningProcess] = { ProcessTree.processes(whosePathContains: "/") },
+         processes: @escaping @Sendable () -> [ProcessTree.RunningProcess] = { ProcessTree.processes { $0 == "codex" || isAntigravity($0) } },
          openFiles: @escaping @Sendable (Int) -> [String] = ProcessTree.openFiles,
          isRunning: @escaping @Sendable (Int) -> Bool = { ProcessTree.isRunning($0) && !ProcessTree.isOwnChild($0) },
          owner: @escaping @Sendable (Int) -> Int? = ProcessTree.owningApplicationPID) {
@@ -49,9 +50,11 @@ public actor SessionMonitor {
         self.owner = owner
     }
 
-    public func read(agents: Set<Agent>, now: Date = .now) -> [Conversation] {
+    /// `brief` is for while no panel is open: who works and who waits. A Claude session at work
+    /// keeps what was last read of it, and its tokens are not counted.
+    public func read(agents: Set<Agent>, brief: Bool = false, now: Date = .now) -> [Conversation] {
         var found: [Conversation] = []
-        if agents.contains(.claude) { found += claudeSessions() }
+        if agents.contains(.claude) { found += claudeSessions(brief: brief) }
         if !agents.isDisjoint(with: [.codex, .geminiApp, .antigravity]) {
             let running = processes()
             if agents.contains(.codex) { found += codexSessions(running) }
@@ -113,11 +116,12 @@ public actor SessionMonitor {
 
     // MARK: Claude
 
-    private func claudeSessions() -> [Conversation] {
+    private func claudeSessions(brief: Bool) -> [Conversation] {
         let root = home.appendingPathComponent(".claude")
         var seen: Set<URL> = []
         defer {
             claude = claude.filter { seen.contains($0.key) }
+            claudeWords = claudeWords.filter { seen.contains($0.key) }
             claudeFiles = claudeFiles.filter { seen.contains($0.value) }
         }
         return ClaudeReader.runningSessions(in: root, isRunning: isRunning).map { file, pid in
@@ -126,10 +130,15 @@ public actor SessionMonitor {
             if let session = file.sessionId {
                 if claudeFiles[session] == nil { claudeFiles[session] = ClaudeReader.transcript(of: session, in: root) }
                 if let main = claudeFiles[session] {
-                    context = read(main, withContext: true)?.context
                     let all = [main] + ClaudeReader.subagentTranscripts(of: main)
                     seen.formUnion(all)
-                    let counts = all.compactMap { read($0, withContext: $0 == main)?.counter.tokens }
+                    if brief {
+                        context = file.status == "busy" ? claude[main]?.value.context : lastWords(of: main)
+                    } else {
+                        context = read(main, withContext: true)?.context
+                        all.dropFirst().forEach { _ = read($0, withContext: false) }
+                    }
+                    let counts = all.compactMap { claude[$0]?.value.counter.tokens }
                     tokens = counts.isEmpty ? nil : counts.reduce(SessionTokens(), +)
                 }
             }
@@ -145,17 +154,24 @@ public actor SessionMonitor {
         }
     }
 
+    /// What a session that has stopped said last, without counting its tokens. The stamp stays
+    /// as it was, so the next full reading counts them.
+    private func lastWords(of url: URL) -> ClaudeReader.ContextUse? {
+        guard let stamp = FileStamp(url) else { return nil }
+        if let words = claudeWords[url], words.stamp == stamp { return words.value }
+        let context = ClaudeReader.contextUse(at: url) ?? claude[url]?.value.context
+        claudeWords[url] = Cached(stamp: stamp, value: context)
+        return context
+    }
+
     private func read(_ url: URL, withContext: Bool) -> ClaudeTranscript? {
         guard let stamp = FileStamp(url) else { return nil }
         var entry = claude[url] ?? Cached(stamp: stamp, value: ClaudeTranscript())
         if claude[url] == nil || entry.stamp != stamp {
             entry.stamp = stamp
             entry.value.counter.update(from: url)
-            // One picture or tool answer can be longer than the usual tail; then look further.
             if withContext {
-                entry.value.context = [256 * 1024, 8 * 1024 * 1024].lazy
-                    .compactMap { FileTail.read(url, bytes: $0).flatMap(ClaudeReader.contextUse(fromTranscript:)) }
-                    .first ?? entry.value.context
+                entry.value.context = ClaudeReader.contextUse(at: url) ?? entry.value.context
             }
             claude[url] = entry
         }
@@ -211,12 +227,13 @@ public actor SessionMonitor {
     /// the Gemini app has an `agy` of its own, which has no terminal.
     static let idleAfter: TimeInterval = 30 * 60
 
+    private static func isAntigravity(_ tool: Substring) -> Bool { tool == "agy" || tool.hasPrefix("language_server") }
+
     private func antigravitySessions(_ running: [ProcessTree.RunningProcess], now: Date) -> [Conversation] {
         var seen: Set<URL> = []
         defer { antigravity = antigravity.filter { seen.contains($0.key) } }
         let hosts = running.filter { process in
-            let tool = URL(fileURLWithPath: process.path).lastPathComponent
-            return (tool == "agy" || tool.hasPrefix("language_server")) && isRunning(process.pid)
+            Self.isAntigravity(process.path.split(separator: "/").last ?? "") && isRunning(process.pid)
         }
         return hosts.flatMap { process in
             let isTerminal = ProcessTree.hasTerminal(process.pid)
