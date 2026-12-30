@@ -210,7 +210,6 @@ final class AppDependencies {
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeLid() }
         }
-        updateStatusItem()
     }
 
     /// Settings flow into the model; the model never reads UserDefaults itself.
@@ -272,9 +271,9 @@ final class AppDependencies {
         if !presence.inDock, dockWindow.isVisible { dockWindow.close() }
     }
 
-    /// While "Lid closed" keeps the Mac awake the item stays: its mark is what tells so.
+    /// Also while "Lid closed" is on: its tile in the panel tells so.
     private var hidesStatusItem: Bool {
-        settings.presence.inMenuBar && settings.hidesMenuBarItem && settings.notchEnabled && notch.panel.notch != nil && !lid.isOn
+        settings.presence.inMenuBar && settings.hidesMenuBarItem && settings.notchEnabled && notch.panel.notch != nil
     }
 
     private func updateStatusItem() {

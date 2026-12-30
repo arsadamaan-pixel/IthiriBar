@@ -23,7 +23,7 @@ struct NotchSettings: View {
         Section {
             Toggle("Hide the menu bar item while the notch panel is available", isOn: $settings.hidesMenuBarItem).disabled(!settings.notchEnabled)
         } footer: {
-            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. The item comes back while \"Lid closed\" keeps the Mac awake.")
+            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. While \"Lid closed\" keeps the Mac awake, only its tile in the panel tells so.")
         }
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
