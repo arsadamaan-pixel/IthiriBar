@@ -13,7 +13,6 @@ final class NotchCoordinator {
     let home = HomeModel()
     let monitor = MonitorTool()
     let windows = WindowTool()
-    let chat = ChatModel()
     private(set) var addresses = MacAddresses.choose(from: [], preferred: [])
 
     @ObservationIgnored private let settings: AppSettings
@@ -30,8 +29,6 @@ final class NotchCoordinator {
         self.settings = settings
         self.model = model
         self.notifier = notifier
-        panel.pageWidth = { [chat] in chat.openID.flatMap(chat.view(for:)) == nil ? NotchOverview.width : NotchOverview.chatWidth }
-        chat.onNote = { [weak self] in self?.chatArrived($0, $1) }
         home.onTransition = { [weak self] in self?.homeChanged($0, $1) }
     }
 
@@ -74,7 +71,6 @@ final class NotchCoordinator {
         calendar.hidden = wished.hidden
         calendar.isEnabled = wished.enabled && wished.calendar
         if !wished.enabled || !wished.tools.contains(.monitor) { monitor.restore() }
-        if wished.enabled { chat.start() } else { chat.stop() }
         home.addresses = wished.enabled ? wished.addresses : []
         home.announces = wished.homeMessages
         let needsLoop = wished.messages || (wished.enabled && wished.sign)
@@ -105,7 +101,6 @@ final class NotchCoordinator {
     func closed() {
         home.isPanelVisible = false
         monitor.isPanelVisible = false
-        chat.openID = nil
         showSign()
     }
 
@@ -157,26 +152,6 @@ final class NotchCoordinator {
                                           detail: status.cause ?? "", symbol: isDown ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
                                           color: color) { [weak self] in self?.panel.open(pinned: true) })
         if !said { notifier.post(title: title, body: status.cause ?? "", identifier: "home") }
-    }
-
-    private func chatArrived(_ account: ChatModel.Account, _ note: ChatNote) {
-        guard settings.chatMessages else { return }
-        let hides = settings.chatHidesText
-        let icon = AnyView(Image(systemName: "bubble.left.fill").font(.system(size: 17)).foregroundStyle(Palette.color(.calm, .dark)))
-        panel.say(NotchMessage(icon: icon, title: hides ? account.name : "\(note.title) \u{00B7} \(account.name)", detail: hides ? "New message" : note.text,
-                               symbol: "arrowshape.turn.up.left.fill", color: .white.opacity(0.7)) { [weak self] in
-            self?.panel.open(pinned: true)
-            self?.openChat(account.id)
-            self?.chat.choose(note, of: account.id)
-        })
-    }
-
-    /// Shows an account's chats in the panel, which then stays: a half-written answer must
-    /// not go away with the pointer.
-    func openChat(_ id: UUID) {
-        chat.openID = id
-        chat.markRead(id)
-        panel.pin()
     }
 
     // MARK: Live sign
@@ -260,30 +235,6 @@ struct NotchPage: View {
             extras.look = { event in
                 let choice = choices.first { $0.id == event.calendarID }
                 return (choice?.kind ?? event.account, choice?.color.map { Color(cgColor: $0) } ?? Palette.agent(.geminiApp, .dark))
-            }
-        }
-        let chat = notch.chat
-        // Signing in is a matter of Settings alone: an account that is signed out is not shown here.
-        let signedIn = chat.accounts.filter { chat.state(of: $0.id) != .signedOut }
-        if !signedIn.isEmpty {
-            extras.chat = ChatCard.Content(
-                accounts: signedIn.map { account in
-                    let state: ChatCard.Account.State = switch chat.state(of: account.id) {
-                    case .loading, .signedOut: .loading
-                    case .ready: .ready
-                    case .unavailable: .unavailable
-                    }
-                    return .init(id: account.id, name: account.name, state: state, unread: chat.unread(of: account.id))
-                },
-                lines: signedIn.flatMap { account in
-                    chat.notes[account.id, default: []].map { .init(id: $0.id, account: account.id, title: $0.title, text: $0.text, at: $0.at) }
-                },
-                onOpen: { id, note in
-                    if let note = chat.notes[id, default: []].first(where: { $0.id == note }) { chat.choose(note, of: id) }
-                    notch.openChat(id)
-                }, onBrowser: { id in leave { chat.openInBrowser(id) } })
-            if let id = chat.openID, let account = chat.accounts.first(where: { $0.id == id }), let page = chat.view(for: id) {
-                extras.page = AnyView(ChatPageView(name: account.name, page: page, notch: notch.panel.notch?.size ?? .zero, onBack: { chat.openID = nil }, onBrowser: { leave { chat.openInBrowser(id) } }))
             }
         }
         extras.tools = settings.tools.compactMap(tool)

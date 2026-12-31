@@ -70,7 +70,6 @@ enum Render {
     private static var notchStates: [(String, NotchExtras, Snapshot)] {
         let now = Date()
         var plain = NotchExtras(addresses: .choose(from: [("en0", "192.168.100.124"), ("utun4", "100.101.102.103")], preferred: ["en0"]))
-        plain.chat = .init(accounts: [], lines: [])
         func event(_ title: String, _ hours: Double, _ length: Double, _ account: String, allDay: Bool = false, link: String? = nil) -> AgendaEvent {
             let start = now.addingTimeInterval(hours * 3600)
             return AgendaEvent(id: title, title: title, start: start, end: start.addingTimeInterval(length * 3600), isAllDay: allDay,
@@ -82,17 +81,12 @@ enum Render {
                                       event("Family dinner", 26, 2, "Apple"), event("Holiday", 48, 24, "Apple", allDay: true), event("Dentist", 60, 1, "Google")],
                              now: now, calendar: .current)
         full.look = { ($0.account, $0.account == "Google" ? Palette.agent(.geminiApp, .dark) : .purple) }
-        let work = UUID(), own = UUID()
-        full.chat = .init(accounts: [.init(id: work, name: "Work", state: .ready, unread: 2), .init(id: own, name: "Private", state: .ready, unread: nil)],
-                          lines: [.init(id: UUID(), account: work, title: "Maya", text: "Can you look at the draft?", at: now.addingTimeInterval(-300)),
-                                  .init(id: UUID(), account: own, title: "Sam", text: "Thanks, see you Friday", at: now.addingTimeInterval(-2400))])
         let home = HomeTile.Content(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"))
         let status = TailscaleStatus(data: Data("{\"BackendState\":\"Running\",\"Self\":{\"HostName\":\"mac\",\"Online\":true},\"Peer\":{\"a\":{\"HostName\":\"server\",\"Online\":true},\"b\":{\"HostName\":\"phone\",\"Online\":true}}}".utf8))!
         full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isAllowed: true, buttons: [.leftHalf, .rightHalf, .maximize, .center]), .lid,
                       .monitor([.init(id: 1, name: "Monitor", brightness: 0.7, isSoftware: false)]) { _, _ in }, .home(home)]
         var broken = NotchExtras()
         broken.agenda = Agenda(events: [], now: now, calendar: .current)
-        broken.chat = .init(accounts: [.init(id: work, name: "Work", state: .loading, unread: nil), .init(id: own, name: "Private", state: .unavailable, unread: nil)], lines: [])
         broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isAllowed: false, buttons: [.leftHalf]), .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
         plain.tools = [.home(.init(reach: .off, status: nil))]
         return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1), ("hard", plain, states.first { $0.0 == "hard" }!.1)]

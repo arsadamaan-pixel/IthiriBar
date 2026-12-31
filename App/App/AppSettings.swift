@@ -39,9 +39,7 @@ final class AppSettings {
         static let homeAddresses = "homeAddresses"
         static let homeMessages = "homeMessages"
         static let shortcut = "panelShortcut"
-        static let chatMessages = "chatMessages"
         static let showsHome = "showsHome"
-        static let chatHidesText = "chatHidesText"
         static let awakeWithLid = "awakeWithLid"
         static let awakeScreen = "awakeScreen"
         static let awakeHours = "awakeHours"
@@ -297,11 +295,8 @@ final class AppSettings {
     /// Opens and closes the panel from any app. None until the user chooses one.
     var shortcut: Shortcut? { didSet { defaults.set(shortcut.flatMap { try? JSONEncoder().encode($0) }, forKey: Keys.shortcut) } }
 
-    var chatMessages: Bool { didSet { defaults.set(chatMessages, forKey: Keys.chatMessages) } }
     /// Whether the panel offers a place for the smart home before an address is entered.
     var showsHome: Bool { didSet { defaults.set(showsHome, forKey: Keys.showsHome) } }
-    /// Only the account is named, not who wrote or what.
-    var chatHidesText: Bool { didSet { defaults.set(chatHidesText, forKey: Keys.chatHidesText) } }
 
     // MARK: Keep awake
 
@@ -387,9 +382,7 @@ final class AppSettings {
         tools = (defaults.stringArray(forKey: Keys.tools) ?? []).compactMap(Tool.init(rawValue:))
         homeAddresses = defaults.stringArray(forKey: Keys.homeAddresses) ?? []
         shortcut = defaults.data(forKey: Keys.shortcut).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
-        chatMessages = defaults.object(forKey: Keys.chatMessages) as? Bool ?? true
         showsHome = defaults.object(forKey: Keys.showsHome) as? Bool ?? true
-        chatHidesText = defaults.bool(forKey: Keys.chatHidesText)
         homeMessages = defaults.object(forKey: Keys.homeMessages) as? Bool ?? true
         gaugeEnabled = defaults.object(forKey: Keys.gauge) as? Bool ?? true
         gaugeShowsName = defaults.bool(forKey: Keys.gaugeName)

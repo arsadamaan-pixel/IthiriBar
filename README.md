@@ -45,7 +45,6 @@ On a Mac with a notch, rest the pointer on it or click it: a panel opens with ev
 - **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. It can cover long menus.
 - **Calendar** (off at first): your next meeting, 30 days of events and a Join button, from the accounts you have added to macOS, Google's included.
-- **Google Chat** (after you sign in, from the panel): several accounts, new messages at the notch, reading and answering on Google's own page.
 - **Tools:** Tailscale (connect, exit node, addresses), keep awake (also with the lid closed, with the screen on, for some hours, or from the start), and the brightness of an external monitor.
 - **Windows** (off at first): hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Also as buttons in the panel. Needs macOS's Accessibility permission; keys, buttons and gap are in Settings > Windows.
 - **Smart home:** enter the address of your smart home's page, and the panel shows whether it is connected; a click opens it.
@@ -101,7 +100,6 @@ Limits are read every 10 minutes, and at most every 2 minutes when you open the 
 - That sign-in stays on your Mac until you choose **Settings > Agents > Disconnect**, which deletes it.
 - Session files are read, never changed. Their text is not logged or stored.
 - The calendar is read only after you turn it on and macOS has asked you. Events are not stored or sent.
-- Google Chat runs on Google's own page, in a separate browser for each account. New messages are kept in memory only, and removing an account deletes its browser data.
 - The history holds only the limit, the day and the percentage. It stays on your Mac, and "Clear history" deletes it.
 - Your home server is asked only after you enter its address, and only for its state; nothing is changed there.
 
@@ -111,7 +109,6 @@ Limits are read every 10 minutes, and at most every 2 minutes when you open the 
 - The Gemini app's page is read in English.
 - On a network without internet access, `claude` can repeat its last figure, and IthiriBar shows it as new.
 - macOS hides the menu bar while an app is in full screen, and IthiriBar with it.
-- Google Chat costs the memory of one browser page for each account. Chats that were unread before the app started are shown as a number only.
 - The app is not notarized by Apple, so build it yourself.
 
 ## Logos

@@ -3,7 +3,7 @@ import IthiriBarKit
 
 /// The app's settings panes.
 nonisolated enum AppSettingsPane: String, SettingsPane {
-    case general, appearance, notch, calendar, chat, tools, windows, home, menuBar, agents, alerts, history, status, about
+    case general, appearance, notch, calendar, tools, windows, home, menuBar, agents, alerts, history, status, about
 
     var id: String { rawValue }
 
@@ -13,7 +13,6 @@ nonisolated enum AppSettingsPane: String, SettingsPane {
         case .appearance: "Appearance"
         case .notch: "Notch"
         case .calendar: "Calendar"
-        case .chat: "Google Chat"
         case .tools: "Tools"
         case .windows: "Windows"
         case .home: "Home"
@@ -32,7 +31,6 @@ nonisolated enum AppSettingsPane: String, SettingsPane {
         case .appearance: "paintbrush"
         case .notch: "rectangle.topthird.inset.filled"
         case .calendar: "calendar"
-        case .chat: "bubble.left.and.bubble.right"
         case .tools: "wrench.and.screwdriver"
         case .windows: "macwindow"
         case .home: "house"
@@ -63,7 +61,6 @@ struct SettingsView: View {
             case .appearance: appearance
             case .notch: NotchSettings()
             case .calendar: CalendarSettings()
-            case .chat: ChatSettings()
             case .tools: ToolSettings()
             case .windows: WindowSettings()
             case .home: HomeSettings()
