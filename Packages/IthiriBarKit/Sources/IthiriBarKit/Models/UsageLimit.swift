@@ -37,6 +37,15 @@ public struct UsageLimit: Identifiable, Hashable, Codable, Sendable {
         guard let resetsAt else { return false }
         return resetsAt < now
     }
+
+    /// How much of the window's time is over, 0...1. Nil when its length or its end is not
+    /// known, or when both do not fit together: a mark in the wrong place is a wrong figure.
+    public func elapsed(at now: Date) -> Double? {
+        guard let resetsAt, let windowLength, windowLength > 0 else { return nil }
+        let left = resetsAt.timeIntervalSince(now) / windowLength
+        // A provider rounds its reset time: a little over the whole window is its start.
+        return (0...1.02).contains(left) ? max(0, 1 - left) : nil
+    }
 }
 
 public extension [UsageLimit] {

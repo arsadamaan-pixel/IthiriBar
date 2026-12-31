@@ -20,15 +20,32 @@ enum Render {
         for (state, extras, snapshot) in notchStates {
             save(notch(extras, snapshot), .dark, to: folder.appending(path: "notch-\(state).png"))
         }
-        let sign = SignView(frame: NSRect(x: 0, y: 0, width: 353, height: 32))
-        sign.show(.agent(.claude, left: .init(name: "5h", value: "23%", detail: "4h 41m", color: .white),
-                         right: .init(name: "Week", value: "91%", detail: "3d 12h", color: Palette.nsColor(.hot, dark: true))))
-        save(sign, to: folder.appending(path: "notch-sign.png"))
-        let session = SignView(frame: sign.frame)
-        session.show(.agent(.claude, left: .init(name: "", value: "Working", detail: "ithiribar-website", color: Palette.nsColor(.calm, dark: true)),
-                            right: .init(name: "", value: "2 working", detail: "3 open", color: .white)))
-        save(session, to: folder.appending(path: "notch-sign-session.png"))
-        let message = NotchMessage(icon: AnyView(AgentGlyph(agent: .claude, size: 20).foregroundStyle(Palette.agent(.claude, .dark))), title: "Claude is done",
+        func session(_ name: String, _ busy: Bool, _ waiting: Bool = false) -> Conversation {
+            Conversation(agent: .claude, id: name, name: name, project: name, isBusy: busy, pid: 1, isWaiting: waiting)
+        }
+        let sessions = [session("ithiribar-website", true), session("notes", false, true), session("shop", false)]
+        let signs: [(String, NotchSignController.Content)] = [
+            ("sign", .init(agent: .claude, left: .init(name: "5h", percent: 23, elapsed: 0.06, detail: "4h 41m", agent: .claude),
+                           right: .init(name: "7d", percent: 91, elapsed: 0.5, detail: "3d 12h", agent: .claude))),
+            ("sign-ends", .init(agent: .codex, left: .init(name: "5h", percent: 0, elapsed: 0, detail: "5h", agent: .codex),
+                                right: .init(name: "7d", percent: 100, elapsed: 1, detail: "Wed 14:44", agent: .codex))),
+            ("sign-none", .init(agent: .geminiApp, left: .init(name: "5h", percent: 64, elapsed: nil, detail: "22:44", agent: .geminiApp),
+                                right: .init(name: "7d", value: "\u{2013}", detail: "no figure", color: .white, line: .pieces([.white.withAlphaComponent(0.2)])))),
+            ("sign-session", .session(sessions[0], among: sessions)),
+            ("sign-waits", .session(sessions[1], among: sessions)),
+            ("sign-meeting", .init(agent: nil, left: .init(name: "", value: "Meeting", detail: "14:30", color: .white, line: .pieces([Palette.nsColor(.geminiApp)])),
+                                   right: .init(name: "", value: "in 4 min", detail: "", color: Palette.nsColor(.warm, dark: true),
+                                                line: .meter(percent: 60, elapsed: nil, color: Palette.nsColor(.warm, dark: true))))),
+        ]
+        for (name, content) in signs {
+            // 24 is the menu bar of a display without a notch.
+            for height in [32, 24] {
+                let sign = SignView(frame: NSRect(x: 0, y: 0, width: 325, height: height))
+                sign.show(content)
+                save(sign, to: folder.appending(path: "notch-\(name)\(height == 24 ? "-low" : "").png"))
+            }
+        }
+        let message = NotchMessage(icon: AnyView(AgentGlyph(agent: .claude, size: 16).foregroundStyle(Palette.agent(.claude, .dark))), title: "Claude is done",
                                    detail: "Build the live session reader", symbol: "checkmark.circle.fill", color: Palette.color(.calm, .dark)) {}
         save(NotchMessageView(message: message, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
              to: folder.appending(path: "notch-message.png"))

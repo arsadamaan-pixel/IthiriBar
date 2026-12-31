@@ -23,7 +23,7 @@ struct AnimationSettings: View {
 
     var body: some View {
         Section {
-            Toggle("Animate the logo and the Live line", isOn: $animates)
+            Toggle("Animate the logo, the Live line and the figures beside the notch", isOn: $animates)
         } footer: {
             Footnote("When off, both stand still. The sessions update just the same.")
         }

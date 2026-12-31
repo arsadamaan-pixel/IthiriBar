@@ -129,7 +129,7 @@ final class NotchCoordinator {
 
     private func say(_ event: TurnWatch.Event) {
         let session = event.session, name = session.agent.title
-        let icon = AnyView(AgentGlyph(agent: session.agent, size: 20).foregroundStyle(Palette.agent(session.agent, .dark)))
+        let icon = AnyView(AgentGlyph(agent: session.agent, size: 16).foregroundStyle(Palette.agent(session.agent, .dark)))
         switch event.kind {
         case .finished:
             guard settings.notchTellsFinished else { return }
@@ -148,7 +148,7 @@ final class NotchCoordinator {
         let isDown = transition == .wentDown
         let color = isDown ? Palette.color(.hot, .dark) : Palette.color(.calm, .dark)
         let title = isDown ? "Home is not working" : "Home works again"
-        let said = panel.say(NotchMessage(icon: AnyView(Image(systemName: "house.fill").font(.system(size: 18)).foregroundStyle(color)), title: title,
+        let said = panel.say(NotchMessage(icon: AnyView(Image(systemName: "house.fill").font(.system(size: 14)).foregroundStyle(color)), title: title,
                                           detail: status.cause ?? "", symbol: isDown ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
                                           color: color) { [weak self] in self?.panel.open(pinned: true) })
         if !said { notifier.post(title: title, body: status.cause ?? "", identifier: "home") }
@@ -160,20 +160,20 @@ final class NotchCoordinator {
         guard settings.notchEnabled, settings.notchShowsSign, !panel.isOpen else { return show(nil) }
         let now = Date()
         if let next = calendar.agenda.next, calendar.access == .allowed, (0...600).contains(next.start.timeIntervalSince(now)) {
-            return show(.meeting("in \(max(1, Int((next.start.timeIntervalSince(now) / 60).rounded(.up)))) min"))
+            let left = next.start.timeIntervalSince(now)
+            return show(.init(agent: nil,
+                              left: .init(name: "", value: "Meeting", detail: Format.clock(next.start, now: now), color: .white, line: .pieces([Palette.nsColor(.geminiApp)])),
+                              right: .init(name: "", value: "in \(max(1, Int((left / 60).rounded(.up)))) min", detail: "", color: Palette.nsColor(.warm, dark: true),
+                                           line: .meter(percent: 100 - left / 6, elapsed: nil, color: Palette.nsColor(.warm, dark: true)))))
         }
         let turns = WorkingAgents.turns(model.snapshot, order: model.agents)
         guard !turns.isEmpty else { return show(nil) }
         switch turns[turn % turns.count] {
         case .limits(let agent):
             let limits = WorkingAgents.limits(of: agent, in: model.snapshot, at: now)
-            show(.agent(agent, left: figure("5h", limits.short, now: now), right: figure("Week", limits.weekly, now: now)))
+            show(.init(agent: agent, left: figure("5h", limits.short, agent, now: now), right: figure("7d", limits.weekly, agent, now: now)))
         case .session(let session):
-            let sessions = model.snapshot.conversations, working = sessions.filter(\.isBusy).count
-            show(.agent(session.agent,
-                        left: .init(name: "", value: session.isWaiting ? "Waits" : "Working", detail: session.project,
-                                    color: Palette.nsColor(session.isWaiting ? .warm : .calm, dark: true)),
-                        right: .init(name: "", value: "\(working) working", detail: "\(sessions.count) open", color: .white)))
+            show(.session(session, among: model.snapshot.conversations))
         }
     }
 
@@ -181,14 +181,40 @@ final class NotchCoordinator {
     private func show(_ content: NotchSignController.Content?) {
         let notches = content == nil ? [] : panel.notches
         while signs.count < notches.count { signs.append(NotchSignController()) }
-        for (index, sign) in signs.enumerated() { sign.show(content, at: notches.indices.contains(index) ? notches[index] : nil) }
+        // The user's own switch for movement, as for the logo and the Live line.
+        let runs = UserDefaults.standard.object(forKey: OrbitStyle.animatesKey) as? Bool ?? true
+        for (index, sign) in signs.enumerated() { sign.show(content, at: notches.indices.contains(index) ? notches[index] : nil, runs: runs) }
     }
 
-    private func figure(_ name: String, _ limit: UsageLimit?, now: Date) -> NotchSignController.Figure {
-        guard let limit else { return .init(name: name, value: "\u{2013}", detail: "no figure", color: .white) }
-        let level = Palette.level(limit.percentUsed)
-        return .init(name: name, value: Format.percent(limit.percentUsed), detail: limit.resetText(at: now, asClock: settings.showsResetClock) ?? "",
-                     color: level == .calm ? .white : Palette.nsColor(level, dark: true))
+    private func figure(_ name: String, _ limit: UsageLimit?, _ agent: Agent, now: Date) -> NotchSignController.Figure {
+        guard let limit else {
+            return .init(name: name, value: "\u{2013}", detail: "no figure", color: .white, line: .pieces([.white.withAlphaComponent(0.2)]))
+        }
+        return .init(name: name, percent: limit.percentUsed, elapsed: limit.elapsed(at: now),
+                     detail: limit.resetText(at: now, asClock: settings.showsResetClock) ?? "", agent: agent)
+    }
+}
+
+extension NotchSignController.Figure {
+    /// A limit: the agent's colour while calm, then the warning colours of the panel.
+    init(name: String, percent: Double, elapsed: Double?, detail: String, agent: Agent) {
+        let level = Palette.level(percent), warning = Palette.nsColor(level, dark: true), isCalm = level == .calm
+        self.init(name: name, value: Format.percent(percent), detail: detail, color: isCalm ? .white : warning,
+                  line: .meter(percent: percent, elapsed: elapsed, color: isCalm ? Palette.nsColor(agent) : warning))
+    }
+}
+
+extension NotchSignController.Content {
+    /// A running session: its state over its project, and one piece of line for every open session.
+    static func session(_ session: Conversation, among all: [Conversation]) -> Self {
+        func color(_ one: Conversation) -> NSColor {
+            one.isWaiting ? Palette.nsColor(.warm, dark: true) : one.isBusy ? Palette.nsColor(.calm, dark: true) : .white.withAlphaComponent(0.25)
+        }
+        // Waiting first, then at work, then idle: the pieces keep their places while nothing changes.
+        let sorted = all.filter(\.isWaiting) + all.filter { $0.isBusy && !$0.isWaiting } + all.filter { !$0.isBusy && !$0.isWaiting }
+        return .init(agent: session.agent,
+                     left: .init(name: "", value: session.isWaiting ? "Waits" : "Working", detail: session.project, color: color(session), line: .pieces([color(session)])),
+                     right: .init(name: "", value: "\(all.filter(\.isBusy).count) working", detail: "\(all.count) open", color: .white, line: .pieces(sorted.map(color))))
     }
 }
 

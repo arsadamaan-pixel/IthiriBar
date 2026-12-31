@@ -69,7 +69,9 @@ final class NotchPanelController {
 
     private static let restBeforeOpening: Duration = .milliseconds(220), restBeforeClosing: Duration = .milliseconds(350)
     private static let growing: TimeInterval = 0.38, messageTime: TimeInterval = 4
-    static let messageSize = CGSize(width: 350, height: 50)
+    static let messageHeight: CGFloat = 40
+    /// As wide as the live sign.
+    static func messageWidth(notch: CGFloat) -> CGFloat { notch + 2 * NotchSignController.side }
 
     init() {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -308,7 +310,7 @@ final class NotchPanelController {
         state.content = .message(message)
         state.isGrown = false
         state.shape = notch.size
-        show(size: CGSize(width: Self.messageSize.width, height: notch.height + Self.messageSize.height))
+        show(size: CGSize(width: Self.messageWidth(notch: notch.width), height: notch.height + Self.messageHeight))
         NSAccessibility.post(element: panel as Any, notification: .announcementRequested,
                              userInfo: [.announcement: "\(message.title). \(message.detail)", .priority: NSAccessibilityPriorityLevel.medium.rawValue])
         closing?.cancel()
@@ -425,18 +427,20 @@ struct NotchMessageView: View {
 
     var body: some View {
         Button { AppDependencies.shared.notch.panel.messageClicked(message) } label: {
-            HStack(spacing: 12) {
-                message.icon.frame(width: 22, height: 22)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(message.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                    Text(message.detail).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.64))
+            HStack(spacing: 10) {
+                message.icon.frame(width: 18, height: 18)
+                // As the live sign: what it is, a thin line, what belongs to it.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(message.title).font(.system(size: 11.5, weight: .bold)).foregroundStyle(.white)
+                    Capsule().fill(message.color).frame(height: 2)
+                    Text(message.detail).font(.system(size: 10)).foregroundStyle(.white.opacity(0.64))
                 }
                 .lineLimit(1)
-                Spacer(minLength: 8)
-                Image(systemName: message.symbol).font(.system(size: 17)).foregroundStyle(message.color)
+                Image(systemName: message.symbol).font(.system(size: 14)).foregroundStyle(message.color)
             }
-            .padding(.horizontal, 20)
-            .frame(width: NotchPanelController.messageSize.width, height: NotchPanelController.messageSize.height)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 6)
+            .frame(width: NotchPanelController.messageWidth(notch: notch.width), height: NotchPanelController.messageHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -44,6 +44,19 @@ import Testing
         #expect(WorkingAgents.turns(Snapshot(), order: []).isEmpty)
     }
 
+    @Test func elapsedTimeIsKnownOrAbsent() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func elapsed(_ left: Double?, _ length: Double?) -> Double? {
+            UsageLimit(agent: .codex, title: "5h", percentUsed: 0, resetsAt: left.map { now.addingTimeInterval($0) }, windowLength: length).elapsed(at: now)
+        }
+        #expect(elapsed(4500, 18000) == 0.75)
+        #expect(elapsed(0, 18000) == 1)
+        #expect(elapsed(18060, 18000) == 0)
+        for (left, length) in [(-1, 18000), (20000, 18000), (nil, 18000), (100, nil), (100, 0)] as [(Double?, Double?)] {
+            #expect(elapsed(left, length) == nil)
+        }
+    }
+
     @Test func signShowsNoOldFigure() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         func limit(_ title: String, _ used: Double, _ hours: Double) -> UsageLimit {
