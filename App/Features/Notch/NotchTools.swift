@@ -107,7 +107,7 @@ struct NotchToolsRow: View {
 
     private func tailscaleSwitch(_ tool: NotchTool.Tailscale, isOn: Bool) -> some View {
         Toggle("Tailscale", isOn: Binding(get: { tool.isTurning ?? isOn }, set: { tool.turn($0) }))
-            .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
+            .labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
     }
 
     private func windowsTile(_ isAllowed: Bool, _ buttons: [WindowAction], _ setUp: @escaping () -> Void, _ perform: @escaping (WindowAction) -> Void) -> some View {
