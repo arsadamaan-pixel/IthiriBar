@@ -46,7 +46,8 @@ On a Mac with a notch, rest the pointer on it or click it: a panel opens with ev
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. It can cover long menus.
 - **Calendar** (off at first): your next meeting, 30 days of events and a Join button, from the accounts you have added to macOS, Google's included.
 - **Google Chat** (after you sign in, from the panel): several accounts, new messages at the notch, reading and answering on Google's own page.
-- **Tools:** Tailscale (connect, exit node, addresses), window halves through [Loop](https://github.com/MrKai77/Loop), working on with the lid closed, and the brightness of an external monitor.
+- **Tools:** Tailscale (connect, exit node, addresses), keep awake (also with the lid closed, with the screen on, for some hours, or from the start), and the brightness of an external monitor.
+- **Windows** (off at first): hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Also as buttons in the panel. Needs macOS's Accessibility permission; keys, buttons and gap are in Settings > Windows.
 - **Smart home:** enter the address of your smart home's page, and the panel shows whether it is connected; a click opens it.
 - **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
 
@@ -58,7 +59,6 @@ You need:
 
 - macOS 26 or later. Tested on macOS 27.3 with Apple silicon only.
 - The command line tools of the providers you use, signed in: `codex`, `claude` and `agy`. The Gemini app needs no tool.
-- Only for the window buttons: the free app [Loop](https://github.com/MrKai77/Loop), installed separately. **Settings > Loop** says whether it is there.
 
 Xcode is not needed. Install Apple's Command Line Tools with the macOS 26.5 SDK, then:
 

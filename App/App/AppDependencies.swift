@@ -75,7 +75,7 @@ final class AppDependencies {
             self?.announce(transition, for: agent, status: reading)
         }
         statusItem.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
-        lid.onStopped = { [weak self] in self?.notifier.post(title: "Lid closed", body: $0, identifier: "lid") }
+        lid.onStopped = { [weak self] in self?.notifier.post(title: "Keep awake", body: $0, identifier: "lid") }
         statusItem.onQuit = { NSApp.terminate(nil) }
         statusItem.onPanelOpened = { [weak self] in
             self?.panelVisibilityChanged()
@@ -182,7 +182,8 @@ final class AppDependencies {
         observeAppearance()
         observeLid()
         loginItem.refresh()
-        lid.start()
+        observeAwake()
+        lid.start(withLid: settings.awakeAtStart.withLid)
         notch.start()
         hotKey.onPress = { [weak self] in self?.togglePanel() }
         if !hotKey.set(settings.shortcut) { Log.app.notice("the shortcut is taken by another app") }
@@ -201,6 +202,17 @@ final class AppDependencies {
     private func togglePanel() {
         if notch.panel.notch != nil { return notch.panel.toggle() }
         if statusItem.isInstalled { statusItem.togglePopover() } else { showPanel() }
+    }
+
+    private func observeAwake() {
+        let (withLid, screen, hours) = withObservationTracking {
+            (settings.awakeWithLid, settings.awakeScreen, settings.awakeHours)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeAwake() }
+        }
+        lid.wantsLid = withLid
+        lid.wantsScreen = screen
+        lid.hours = hours
     }
 
     /// That the Mac will not sleep must be seen without opening anything.
@@ -271,7 +283,7 @@ final class AppDependencies {
         if !presence.inDock, dockWindow.isVisible { dockWindow.close() }
     }
 
-    /// Also while "Lid closed" is on: its tile in the panel tells so.
+    /// Also while "Keep awake" is on: its tile in the panel tells so.
     private var hidesStatusItem: Bool {
         settings.presence.inMenuBar && settings.hidesMenuBarItem && settings.notchEnabled && notch.panel.notch != nil
     }

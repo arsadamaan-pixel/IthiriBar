@@ -17,7 +17,7 @@ struct PopoverView: View {
             sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual) },
             onAccountAction: { _, action in model.perform(action) },
-            lid: LidGuard.hasLid ? AppDependencies.shared.lid : nil,
+            lid: AppDependencies.shared.lid,
             onSettings: { AppDependencies.shared.settingsWindow.show() },
             onQuit: { NSApp.terminate(nil) }))
             .frame(width: PanelStyles.style(settings.panelStyle).width)

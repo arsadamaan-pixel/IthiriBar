@@ -70,7 +70,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     var alert = false {
         didSet { if alert != oldValue { render() } }
     }
-    /// The Mac does not sleep when its lid closes: a small laptop stands beside the item.
+    /// The Mac does not go to sleep: a small laptop stands beside the item.
     var keepsAwake = false {
         didSet { if keepsAwake != oldValue { render() } }
     }
@@ -191,7 +191,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.image = keepsAwake ? picture.map { Self.withLaptop($0, ink: .black) } : picture
         }
         if keepsAwake {
-            let text = (gauge?.summary ?? summary) + "\nKeeps working with the lid closed"
+            let text = (gauge?.summary ?? summary) + "\nKeeps the Mac awake"
             button.toolTip = text
             button.setAccessibilityLabel(text)
         }

@@ -12,6 +12,7 @@ final class NotchCoordinator {
     let tailscale = TailscaleTool()
     let home = HomeModel()
     let monitor = MonitorTool()
+    let windows = WindowTool()
     let chat = ChatModel()
     private(set) var addresses = MacAddresses.choose(from: [], preferred: [])
 
@@ -36,7 +37,26 @@ final class NotchCoordinator {
 
     // MARK: Settings
 
-    func start() { observe() }
+    func start() {
+        observe()
+        observeWindows()
+    }
+
+    /// The keys work without the notch panel too.
+    private func observeWindows() {
+        let wished = withObservationTracking {
+            (isOn: settings.tools.contains(.windows), trigger: settings.windowTrigger, keys: settings.windowKeys,
+             gap: settings.windowGap, wheel: settings.windowWheel, follows: settings.windowsFollowPointer)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeWindows() }
+        }
+        windows.keys.trigger = wished.trigger
+        windows.assigned = wished.keys
+        windows.showsWheel = wished.wheel
+        windows.mover.gap = wished.gap
+        windows.mover.followsPointer = wished.follows
+        windows.isEnabled = wished.isOn
+    }
 
     private func observe() {
         let wished = withObservationTracking {
@@ -72,6 +92,7 @@ final class NotchCoordinator {
     func opened() {
         home.isPanelVisible = true
         calendar.refresh()
+        windows.refresh()
         if settings.tools.contains(.tailscale) { Task { await tailscale.refresh() } }
         if settings.tools.contains(.monitor) {
             monitor.isPanelVisible = true
@@ -211,7 +232,7 @@ struct NotchPage: View {
             sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual); notch.calendar.refresh() },
             onAccountAction: { _, action in leave { model.perform(action) } },
-            lid: LidGuard.hasLid ? AppDependencies.shared.lid : nil,
+            lid: AppDependencies.shared.lid,
             onSettings: { leave { AppDependencies.shared.settingsWindow.show() } },
             onQuit: { NSApp.terminate(nil) }),
             extras: extras, notch: notch.panel.notch?.size ?? CGSize(width: 185, height: 32),
@@ -286,8 +307,10 @@ struct NotchPage: View {
                                     setExitNode: { address in Task { await tailscale.setExitNode(address) } },
                                     openApp: { leave { TailscaleTool.openApp() } }))
         case .windows:
-            return .windows(isInstalled: WindowTool.isInstalled, getLoop: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.loop) } }) { move in leave { move.perform() } }
-        case .lid: return LidGuard.hasLid ? .lid : nil
+            return .windows(isAllowed: notch.windows.isAllowed, buttons: settings.windowButtons,
+                            setUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.windows) } },
+                            perform: { action in leave { notch.windows.perform(action) } })
+        case .lid: return .lid
         case .monitor:
             let monitor = notch.monitor
             return .monitor(monitor.displays.map { .init(id: $0.id, name: $0.name, brightness: $0.brightness, isSoftware: $0.isSoftware) }) { monitor.set($1, for: $0) }

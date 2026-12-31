@@ -184,7 +184,7 @@ struct OrbitOverview: View {
 
 // MARK: - Pieces
 
-/// "Lid closed" as a line of its own above the footer.
+/// "Keep awake" as a line of its own above the footer.
 private struct LidRow: View {
     let lid: LidSwitch
     let ink: OrbitInk
@@ -193,10 +193,10 @@ private struct LidRow: View {
     var body: some View {
         Toggle(isOn: Binding(get: { lid.isOn }, set: { lid.set($0) })) {
             HStack(spacing: 7) {
-                Image(systemName: "laptopcomputer").font(.system(size: 12)).foregroundStyle(lid.isOn ? ink.level(.warm) : ink.secondary)
+                Image(systemName: "cup.and.saucer.fill").font(.system(size: 12)).foregroundStyle(lid.isOn ? ink.level(.warm) : ink.secondary)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Keep working with the lid closed").font(.system(size: 12)).foregroundStyle(ink.primary)
-                    if let note = lid.note { Text(note).font(.system(size: 10.5)).foregroundStyle(ink.secondary) }
+                    Text("Keep awake").font(.system(size: 12)).foregroundStyle(ink.primary)
+                    if lid.isOn || lid.note != nil { Text(lid.words).font(.system(size: 10.5)).foregroundStyle(ink.secondary) }
                 }
                 Spacer(minLength: 8)
             }
@@ -205,7 +205,7 @@ private struct LidRow: View {
         .padding(.horizontal, margin)
         .padding(.vertical, 8)
         .overlay(alignment: .top) { ink.line.frame(height: 1) }
-        .tip("Lid closed", "The Mac goes on working with its lid closed, with or without a monitor. It ends at \(LidRule.lowestBattery)% battery, when the Mac is too hot, and when IthiriBar quits.")
+        .tip("Keep awake", "The Mac does not go to sleep, also with its lid closed if you chose that in Settings. It ends at \(LidRule.lowestBattery)% battery, when the Mac is too hot, and when IthiriBar quits.")
     }
 }
 

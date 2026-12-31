@@ -23,7 +23,7 @@ struct NotchSettings: View {
         Section {
             Toggle("Hide the menu bar item while the notch panel is available", isOn: $settings.hidesMenuBarItem).disabled(!settings.notchEnabled)
         } footer: {
-            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. While \"Lid closed\" keeps the Mac awake, only its tile in the panel tells so.")
+            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. While \"Keep awake\" keeps the Mac awake, only its tile in the panel tells so.")
         }
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
@@ -92,38 +92,12 @@ struct CalendarSettings: View {
     private var accounts: [String] { Set(calendar.calendars.map(\.account)).sorted() }
 }
 
-/// The window buttons, and the separate app that they need.
-struct LoopSettings: View {
-    @Environment(AppSettings.self) private var settings
-    @State private var isInstalled = WindowTool.isInstalled
-
-    var body: some View {
-        Section {
-            LabeledContent("Loop") {
-                Label(isInstalled ? "Installed" : "Not installed", systemImage: isInstalled ? "checkmark.circle.fill" : "xmark.circle")
-                    .foregroundStyle(isInstalled ? .green : .secondary)
-            }
-            LabeledContent("Source code and download") { Link("github.com/MrKai77/Loop", destination: WindowTool.home) }
-        } header: {
-            Text("The App Loop")
-        } footer: {
-            Footnote("The window buttons need Loop, a free, open-source app by another author. It is not part of IthiriBar: install it from its own page, open it once and give it the Accessibility permission it asks for. Everything else in IthiriBar works without it.")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in isInstalled = WindowTool.isInstalled }
-        Section {
-            Toggle("Show the window buttons in the notch panel", isOn: Binding(get: { settings.tools.contains(.windows) }, set: { settings.setTool(.windows, $0) }))
-        } footer: {
-            Footnote("Left half, right half, full size and centre, for the window in front.")
-        }
-    }
-}
-
 struct ToolSettings: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
         Section {
-            ForEach(AppSettings.Tool.allCases.filter { $0 != .windows && ($0 != .lid || LidGuard.hasLid) }, id: \.self) { tool in
+            ForEach(AppSettings.Tool.allCases.filter { $0 != .windows }, id: \.self) { tool in
                 Toggle(isOn: Binding(get: { settings.tools.contains(tool) }, set: { settings.setTool(tool, $0) })) {
                     Text(tool.title)
                     Text(says(tool)).font(.footnote).foregroundStyle(.secondary)
@@ -132,7 +106,28 @@ struct ToolSettings: View {
         } header: {
             Text("In the Notch Panel's Last Row")
         } footer: {
-            Footnote("Each is asked only while the panel is open. The window buttons are under Loop.")
+            Footnote("Each is asked only while the panel is open. Moving windows is under Windows.")
+        }
+        keepAwake
+    }
+
+    @ViewBuilder
+    private var keepAwake: some View {
+        @Bindable var settings = settings
+        Section {
+            if LidGuard.hasLid { Toggle("Also with the lid closed", isOn: $settings.awakeWithLid) }
+            Toggle("Keep the screen on too", isOn: $settings.awakeScreen)
+            Picker("Turn it off by itself", selection: $settings.awakeHours) {
+                Text("Never").tag(0)
+                ForEach([1, 2, 4, 8, 12], id: \.self) { Text($0 == 1 ? "After 1 hour" : "After \($0) hours").tag($0) }
+            }
+            Picker("When IthiriBar starts", selection: $settings.awakeAtStart) {
+                ForEach(AppSettings.AwakeAtStart.allCases.filter { $0 != .lid || LidGuard.hasLid }, id: \.self) { Text($0.title).tag($0) }
+            }
+        } header: {
+            Text("Keep Awake")
+        } footer: {
+            Footnote("With the lid closed the Mac goes on in a bag as well, and can get hot there. The battery's limit holds always: at \(LidRule.lowestBattery)% it turns itself off.")
         }
     }
 
@@ -140,7 +135,7 @@ struct ToolSettings: View {
         switch tool {
         case .tailscale: "Devices, addresses, exit node, connect and disconnect, through Tailscale's own program."
         case .windows: ""
-        case .lid: "Keeps the Mac working with its lid closed. It ends at \(LidRule.lowestBattery)% battery, when too hot, and when IthiriBar quits."
+        case .lid: "The Mac does not go to sleep by itself. It ends at \(LidRule.lowestBattery)% battery, when too hot, and when IthiriBar quits."
         case .monitor: "Brightness of external monitors. One that does not answer is only darkened in software."
         }
     }

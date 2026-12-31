@@ -17,11 +17,17 @@ struct Shortcut: Codable, Equatable {
                 label += symbol
             }
         }
-        let names: [UInt16: String] = [49: "Space", 36: "Return", 76: "Return", 123: "←", 124: "→", 125: "↓", 126: "↑", 122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15", 106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20"]
-        guard let key = names[event.keyCode] ?? event.charactersIgnoringModifiers?.uppercased(), !key.isEmpty else { return nil }
+        guard let key = Self.name(of: event) else { return nil }
         self.keyCode = UInt32(event.keyCode)
         self.modifiers = modifiers
         self.label = label + key
+    }
+
+    static func name(of event: NSEvent) -> String? {
+        let names: [UInt16: String] = [49: "Space", 36: "Return", 76: "Return", 123: "←", 124: "→", 125: "↓", 126: "↑", 122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15", 106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20"]
+        guard let key = names[event.keyCode] ?? event.charactersIgnoringModifiers?.uppercased(), !key.isEmpty else { return nil }
+        // Arrows count as keypad keys to macOS as well, but have a name above.
+        return names[event.keyCode] == nil && event.modifierFlags.contains(.numericPad) ? "Keypad \(key)" : key
     }
 }
 

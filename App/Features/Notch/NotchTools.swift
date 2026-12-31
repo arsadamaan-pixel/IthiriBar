@@ -20,7 +20,7 @@ enum NotchTool: Identifiable {
     }
 
     case tailscale(Tailscale)
-    case windows(isInstalled: Bool, getLoop: () -> Void = {}, move: (WindowTool.Move) -> Void)
+    case windows(isAllowed: Bool, buttons: [WindowAction], setUp: () -> Void = {}, perform: (WindowAction) -> Void = { _ in })
     case lid
     case monitor([Monitor], set: (UInt32, Double) -> Void)
     case home(HomeTile.Content)
@@ -53,7 +53,7 @@ struct NotchToolsRow: View {
                 ForEach(tools) { tool in
                     switch tool {
                     case .tailscale(let value): tailscaleTile(value)
-                    case .windows(let isInstalled, let getLoop, let move): windowsTile(isInstalled, getLoop, move)
+                    case .windows(let isAllowed, let buttons, let setUp, let perform): windowsTile(isAllowed, buttons, setUp, perform)
                     case .lid: if let lid { LidTile(lid: lid, ink: ink) }
                     case .monitor(let displays, let set): monitorTile(displays, set)
                     case .home(let home): HomeTile(home: home, now: .now, ink: ink)
@@ -110,23 +110,23 @@ struct NotchToolsRow: View {
             .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
     }
 
-    private func windowsTile(_ isInstalled: Bool, _ getLoop: @escaping () -> Void, _ move: @escaping (WindowTool.Move) -> Void) -> some View {
-        NotchTile(title: "Windows", symbol: "macwindow", note: isInstalled ? "Loop" : "", noteColor: ink.secondary, ink: ink) {
-            if isInstalled {
-                HStack(spacing: 6) {
-                    ForEach(WindowTool.Move.allCases, id: \.self) { way in
-                        Button { move(way) } label: {
-                            Image(systemName: way.symbol).font(.system(size: 13)).frame(maxWidth: .infinity, maxHeight: .infinity)
+    private func windowsTile(_ isAllowed: Bool, _ buttons: [WindowAction], _ setUp: @escaping () -> Void, _ perform: @escaping (WindowAction) -> Void) -> some View {
+        NotchTile(title: "Windows", symbol: "macwindow", note: "", noteColor: ink.secondary, ink: ink) {
+            if isAllowed, !buttons.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: min(4, buttons.count)), spacing: 6) {
+                    ForEach(buttons, id: \.self) { action in
+                        Button { perform(action) } label: {
+                            Image(systemName: action.symbol).font(.system(size: 13)).frame(maxWidth: .infinity).frame(height: 26)
                                 .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).tip(way.title).accessibilityLabel(way.title)
+                        .buttonStyle(.plain).tip(action.title).accessibilityLabel(action.title)
                     }
                 }
             } else {
                 HStack {
-                    Text("Needs Loop").foregroundStyle(ink.secondary)
+                    Text(isAllowed ? "No buttons chosen" : "Needs permission").foregroundStyle(ink.secondary).lineLimit(2)
                     Spacer(minLength: 4)
-                    NotchPill(title: "Get it\u{2026}", action: getLoop)
+                    NotchPill(title: "Set up", action: setUp)
                 }
             }
         }
@@ -159,11 +159,11 @@ private struct LidTile: View {
     let ink: OrbitInk
 
     var body: some View {
-        NotchTile(title: "Lid closed", symbol: "laptopcomputer", note: lid.isOn ? "On" : "Off", noteColor: lid.isOn ? ink.level(.warm) : ink.secondary, ink: ink) {
+        NotchTile(title: "Keep awake", symbol: "cup.and.saucer.fill", note: lid.isOn ? "On" : "Off", noteColor: lid.isOn ? ink.level(.warm) : ink.secondary, ink: ink) {
             HStack {
-                Text(lid.note ?? (lid.isOn ? "Keeps working" : "Sleeps")).lineLimit(2)
+                Text(lid.words).lineLimit(2)
                 Spacer(minLength: 4)
-                Toggle("Keep working with the lid closed", isOn: Binding(get: { lid.isOn }, set: { lid.set($0) }))
+                Toggle("Keep awake", isOn: Binding(get: { lid.isOn }, set: { lid.set($0) }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm))
             }
         }

@@ -88,12 +88,12 @@ enum Render {
                                   .init(id: UUID(), account: own, title: "Sam", text: "Thanks, see you Friday", at: now.addingTimeInterval(-2400))])
         let home = HomeTile.Content(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"))
         let status = TailscaleStatus(data: Data("{\"BackendState\":\"Running\",\"Self\":{\"HostName\":\"mac\",\"Online\":true},\"Peer\":{\"a\":{\"HostName\":\"server\",\"Online\":true},\"b\":{\"HostName\":\"phone\",\"Online\":true}}}".utf8))!
-        full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isInstalled: true) { _ in }, .lid,
+        full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isAllowed: true, buttons: [.leftHalf, .rightHalf, .maximize, .center]), .lid,
                       .monitor([.init(id: 1, name: "Monitor", brightness: 0.7, isSoftware: false)]) { _, _ in }, .home(home)]
         var broken = NotchExtras()
         broken.agenda = Agenda(events: [], now: now, calendar: .current)
         broken.chat = .init(accounts: [.init(id: work, name: "Work", state: .loading, unread: nil), .init(id: own, name: "Private", state: .unavailable, unread: nil)], lines: [])
-        broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isInstalled: false) { _ in }, .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
+        broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isAllowed: false, buttons: [.leftHalf]), .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
         plain.tools = [.home(.init(reach: .off, status: nil))]
         return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1), ("hard", plain, states.first { $0.0 == "hard" }!.1)]
     }

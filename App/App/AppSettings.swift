@@ -42,6 +42,16 @@ final class AppSettings {
         static let chatMessages = "chatMessages"
         static let showsHome = "showsHome"
         static let chatHidesText = "chatHidesText"
+        static let awakeWithLid = "awakeWithLid"
+        static let awakeScreen = "awakeScreen"
+        static let awakeHours = "awakeHours"
+        static let awakeAtStart = "awakeAtStart"
+        static let windowTrigger = "windowTrigger"
+        static let windowKeys = "windowKeys"
+        static let windowButtons = "windowButtons"
+        static let windowGap = "windowGap"
+        static let windowWheel = "windowWheel"
+        static let windowsFollowPointer = "windowsFollowPointer"
     }
 
     private let defaults: UserDefaults
@@ -268,8 +278,8 @@ final class AppSettings {
         var title: String {
             switch self {
             case .tailscale: "Tailscale"
-            case .windows: "Windows (Loop)"
-            case .lid: "Lid closed"
+            case .windows: "Windows"
+            case .lid: "Keep awake"
             case .monitor: "Monitor brightness"
             }
         }
@@ -293,7 +303,77 @@ final class AppSettings {
     /// Only the account is named, not who wrote or what.
     var chatHidesText: Bool { didSet { defaults.set(chatHidesText, forKey: Keys.chatHidesText) } }
 
+    // MARK: Keep awake
+
+    /// What the switch does when it is turned on by hand.
+    var awakeWithLid: Bool { didSet { defaults.set(awakeWithLid, forKey: Keys.awakeWithLid) } }
+    var awakeScreen: Bool { didSet { defaults.set(awakeScreen, forKey: Keys.awakeScreen) } }
+    /// It turns itself off after so many hours; 0 is never.
+    var awakeHours: Int { didSet { defaults.set(awakeHours, forKey: Keys.awakeHours) } }
+
+    /// The lid is a choice of its own here: a Mac that starts so stays on in a bag.
+    enum AwakeAtStart: String, CaseIterable {
+        case off, awake, lid
+
+        var title: String {
+            switch self {
+            case .off: "Leave it off"
+            case .awake: "Turn it on, but sleep when the lid closes"
+            case .lid: "Turn it on, also with the lid closed"
+            }
+        }
+        var withLid: Bool? { self == .off ? nil : self == .lid }
+    }
+    var awakeAtStart: AwakeAtStart { didSet { defaults.set(awakeAtStart.rawValue, forKey: Keys.awakeAtStart) } }
+
+    // MARK: Windows
+
+    /// Held down, it shows the wheel and gives the keys below their meaning.
+    var windowTrigger: WindowTrigger { didSet { defaults.set(windowTrigger.rawValue, forKey: Keys.windowTrigger) } }
+    var windowKeys: [WindowAction: WindowKey] {
+        didSet {
+            let named = Dictionary(uniqueKeysWithValues: windowKeys.map { ($0.key.rawValue, $0.value) })
+            defaults.set(try? JSONEncoder().encode(named), forKey: Keys.windowKeys)
+        }
+    }
+    /// The buttons in the notch panel, in `WindowAction`'s order.
+    var windowButtons: [WindowAction] { didSet { defaults.set(windowButtons.map(\.rawValue), forKey: Keys.windowButtons) } }
+    var windowGap: Double { didSet { defaults.set(windowGap, forKey: Keys.windowGap) } }
+    var windowWheel: Bool { didSet { defaults.set(windowWheel, forKey: Keys.windowWheel) } }
+    var windowsFollowPointer: Bool { didSet { defaults.set(windowsFollowPointer, forKey: Keys.windowsFollowPointer) } }
+
+    /// A key means one thing: the action that had it loses it.
+    func setWindowKey(_ key: WindowKey?, for action: WindowAction) {
+        var keys = windowKeys.filter { $0.value.code != key?.code }
+        keys[action] = key
+        windowKeys = keys
+    }
+
+    func setWindowButton(_ action: WindowAction, _ on: Bool) {
+        windowButtons = WindowAction.allCases.filter { $0 == action ? on : windowButtons.contains($0) }
+    }
+
+    static let defaultWindowButtons: [WindowAction] = [.leftHalf, .rightHalf, .maximize, .center]
+    static let defaultWindowKeys: [WindowAction: WindowKey] = [
+        .leftHalf: .init(code: 123, label: "\u{2190}"), .rightHalf: .init(code: 124, label: "\u{2192}"),
+        .fullScreen: .init(code: 126, label: "\u{2191}"), .minimizeOthers: .init(code: 125, label: "\u{2193}"),
+        .topLeft: .init(code: 89, label: "Keypad 7"), .topRight: .init(code: 92, label: "Keypad 9"),
+        .bottomLeft: .init(code: 83, label: "Keypad 1"), .bottomRight: .init(code: 85, label: "Keypad 3"),
+        .maximize: .init(code: 36, label: "Return"),
+    ]
+
     init(defaults: UserDefaults = .standard) {
+        windowTrigger = defaults.string(forKey: Keys.windowTrigger).flatMap(WindowTrigger.init(rawValue:)) ?? .leftOption
+        let keys = defaults.data(forKey: Keys.windowKeys).flatMap { try? JSONDecoder().decode([String: WindowKey].self, from: $0) }
+        windowKeys = keys.map { Dictionary(uniqueKeysWithValues: $0.compactMap { name, key in WindowAction(rawValue: name).map { ($0, key) } }) } ?? Self.defaultWindowKeys
+        windowButtons = defaults.stringArray(forKey: Keys.windowButtons)?.compactMap(WindowAction.init(rawValue:)) ?? Self.defaultWindowButtons
+        windowGap = defaults.double(forKey: Keys.windowGap)
+        windowWheel = defaults.object(forKey: Keys.windowWheel) as? Bool ?? true
+        windowsFollowPointer = defaults.object(forKey: Keys.windowsFollowPointer) as? Bool ?? true
+        awakeWithLid = defaults.object(forKey: Keys.awakeWithLid) as? Bool ?? true
+        awakeScreen = defaults.bool(forKey: Keys.awakeScreen)
+        awakeHours = max(0, defaults.integer(forKey: Keys.awakeHours))
+        awakeAtStart = defaults.string(forKey: Keys.awakeAtStart).flatMap(AwakeAtStart.init(rawValue:)) ?? .off
         self.defaults = defaults
         notchEnabled = defaults.object(forKey: Keys.notch) as? Bool ?? true
         hidesMenuBarItem = defaults.bool(forKey: Keys.hidesMenuBarItem)
