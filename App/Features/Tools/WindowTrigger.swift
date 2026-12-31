@@ -98,7 +98,8 @@ final class WindowKeys {
         let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            finish(.cancelled)
+            // It is also said, a little late, when `finish` turns the second tap off itself.
+            if let held, !CGEvent.tapIsEnabled(tap: held) { finish(.cancelled) }
             // A tap without permission would hold up the whole keyboard.
             if AXIsProcessTrusted(), let modifiers { CGEvent.tapEnable(tap: modifiers, enable: true) } else { stop() }
         case .flagsChanged:
@@ -116,7 +117,10 @@ final class WindowKeys {
             if used.contains(code) { return false }
             if onStep(.key(code)) { used.insert(code); return false }
             finish(.cancelled)
-        case .keyUp: return used.remove(code) == nil
+        case .keyUp:
+            // Another app can take Escape's press for itself, but not its release.
+            if code == 53 { finish(.cancelled) }
+            return used.remove(code) == nil
         case .mouseMoved: _ = onStep(.moved)
         // A click, or any other key: the trigger was meant for the app in front.
         default: finish(.cancelled)

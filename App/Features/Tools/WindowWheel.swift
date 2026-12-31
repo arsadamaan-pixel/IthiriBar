@@ -57,7 +57,7 @@ final class WheelView: NSView {
             // AppKit's angles go the other way round.
             let angle = -CGFloat(index) * 45
             let arc = NSBezierPath()
-            arc.appendArc(withCenter: middle, radius: radius, startAngle: angle - 19, endAngle: angle + 19)
+            arc.appendArc(withCenter: middle, radius: radius, startAngle: angle - 13, endAngle: angle + 13)
             arc.lineWidth = part == action ? 15 : 9
             arc.lineCapStyle = .round
             (part == action ? Self.teal : Self.violet.withAlphaComponent(0.38)).setStroke()
