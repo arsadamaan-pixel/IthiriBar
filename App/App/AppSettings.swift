@@ -276,7 +276,7 @@ final class AppSettings {
         var title: String {
             switch self {
             case .tailscale: "Tailscale"
-            case .windows: "Windows"
+            case .windows: "Kavulu"
             case .lid: "Keep awake"
             case .monitor: "Monitor brightness"
             }

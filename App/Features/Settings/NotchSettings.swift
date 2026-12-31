@@ -106,7 +106,7 @@ struct ToolSettings: View {
         } header: {
             Text("In the Notch Panel's Last Row")
         } footer: {
-            Footnote("Each is asked only while the panel is open. Moving windows is under Windows.")
+            Footnote("Each is asked only while the panel is open. Moving windows is under Kavulu.")
         }
         keepAwake
     }

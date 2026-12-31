@@ -111,7 +111,7 @@ struct NotchToolsRow: View {
     }
 
     private func windowsTile(_ isAllowed: Bool, _ buttons: [WindowAction], _ setUp: @escaping () -> Void, _ perform: @escaping (WindowAction) -> Void) -> some View {
-        NotchTile(title: "Windows", symbol: "macwindow", note: "", noteColor: ink.secondary, ink: ink) {
+        NotchTile(title: "Kavulu", symbol: "macwindow", note: "", noteColor: ink.secondary, ink: ink) {
             if isAllowed, !buttons.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: min(4, buttons.count)), spacing: 6) {
                     ForEach(buttons, id: \.self) { action in
@@ -164,7 +164,7 @@ private struct LidTile: View {
                 Text(lid.words).lineLimit(2)
                 Spacer(minLength: 4)
                 Toggle("Keep awake", isOn: Binding(get: { lid.isOn }, set: { lid.set($0) }))
-                    .labelsHidden().toggleStyle(.switch).controlSize(.small).tint(ink.level(.calm))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(ink.level(.calm))
             }
         }
     }

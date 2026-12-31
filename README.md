@@ -46,7 +46,7 @@ On a Mac with a notch, rest the pointer on it or click it: a panel opens with ev
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. It can cover long menus.
 - **Calendar** (off at first): your next meeting, 30 days of events and a Join button, from the accounts you have added to macOS, Google's included.
 - **Tools:** Tailscale (connect, exit node, addresses), keep awake (also with the lid closed, with the screen on, for some hours, or from the start), and the brightness of an external monitor.
-- **Windows** (off at first): hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Also as buttons in the panel. Needs macOS's Accessibility permission; keys, buttons and gap are in Settings > Windows.
+- **Kavulu** (Sinhala for "windows", off at first): hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Also as buttons in the panel. Needs macOS's Accessibility permission; keys, buttons and gap are in Settings > Kavulu.
 - **Smart home:** enter the address of your smart home's page, and the panel shows whether it is connected; a click opens it.
 - **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
 

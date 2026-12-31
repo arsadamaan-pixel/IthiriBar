@@ -14,7 +14,7 @@ nonisolated enum AppSettingsPane: String, SettingsPane {
         case .notch: "Notch"
         case .calendar: "Calendar"
         case .tools: "Tools"
-        case .windows: "Windows"
+        case .windows: "Kavulu"
         case .home: "Home"
         case .history: "History"
         case .menuBar: "Menu Bar"
