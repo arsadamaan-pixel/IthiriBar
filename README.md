@@ -1,27 +1,21 @@
 <p align="center">
-  <img src="docs/ui/hero.svg" alt="IthiriBar: your AI coding limits, live in the menu bar" width="100%">
+  <img src="docs/ui/hero.png" alt="IthiriBar open under the notch: limits of four AI tools, live sessions, the next meeting and tools" width="100%">
 </p>
 
 <p align="center">
   <b>Codex · Claude Code · Gemini app · Antigravity</b><br>
-  A macOS menu bar app that shows how much of your limits you have used, and what your coding sessions are doing now.
+  A free, open source Mac app. See how much of your limits you have used, and what your coding agents are doing now.
 </p>
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#where-the-figures-come-from">Sources</a> &nbsp;·&nbsp;
+  <a href="#at-the-notch">At the notch</a> &nbsp;·&nbsp;
+  <a href="#tools-in-the-panel">Tools</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#known-limits">Known limits</a>
 </p>
 
 <br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/ui/dark.png">
-  <img src="docs/ui/light.png" alt="The panel in its three styles: Orbit, Tiles and Timeline" width="100%">
-</picture>
-
-<p align="center"><sub>Three styles: Orbit, Tiles and Timeline, each in light and dark. In light mode, Tiles and Timeline look like an LCD screen. The picture shows sample data.</sub></p>
 
 ## What it shows
 
@@ -31,7 +25,7 @@
     <td width="50%" valign="top"><b>Live sessions</b><br>Running Codex, Claude Code and Antigravity sessions, with tokens, model and effort. They update every two seconds while the panel is open.</td>
   </tr>
   <tr>
-    <td valign="top"><b>Menu bar</b><br>Each provider in turn, three seconds each, with its fullest window.</td>
+    <td valign="top"><b>Next meeting</b><br>Your next meeting with a Join button, and 30 days of events, from the accounts you have added to macOS, Google's included. Off at first.</td>
     <td valign="top"><b>Alerts</b><br>A message when a window reaches a mark you choose, and when a provider's service goes down or comes back.</td>
   </tr>
 </table>
@@ -40,18 +34,46 @@
 
 ## At the notch
 
-Click the notch to open the panel with everything on one page; pointer opening is optional in Settings. The menu bar item stays, also on Macs without a notch. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in. In full screen the app draws nothing black (macOS itself keeps the strip beside a real notch black; a switch in Settings gives it the colour of the app below while the sign is there, and needs the Screen Recording permission): the sign's figures stand there alone, and only while an agent works or waits for you. On a display without a notch a click at the very top edge, in the middle, opens the panel. The eye at the top of the panel turns the notch off: then nothing is seen there but messages, and a click in its place still opens the panel.
+Click the notch, and the panel opens with everything on one page. On a display without a notch, IthiriBar can draw one.
 
-- **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
-- **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. The line is what you have used, the white dot how much of the time is over: a line that is past its dot means you are using it fast. It can cover long menus.
-- **Calendar** (off at first): your next meeting, 30 days of events, a Join button and minute-by-minute reminders from 5 minutes before a meeting, from the accounts you have added to macOS, Google's included.
-- **Tools:** Tailscale (connect, exit node, addresses), keep awake (also with the lid closed, with the screen on, for some hours, or from the start), and the brightness of an external monitor.
-- **Kavulu** (Sinhala for "windows", off at first): hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Also as buttons in the panel. Needs macOS's Accessibility permission; keys, buttons and gap are in Settings > Kavulu.
-- **Smart home:** enter the address of your smart home's page, and the panel shows whether it is connected; a click opens it.
-- **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/ui/sign.png" alt="The sign beside the closed notch: limits at rest, a running session, and Claude Code waiting" width="100%"><br><b>Live sign</b> (off at first)<br>Your limits beside the closed notch, in turn with your running sessions. The line is what you have used, the white dot how much of the time is over. A line past its dot means you are using it fast.</td>
+    <td width="50%" valign="top"><img src="docs/ui/message.png" alt="Messages under the notch: Claude is done, and a meeting is about to start" width="100%"><br><b>Messages</b><br>For a few seconds, when Claude Code or Codex has finished, when Claude Code waits for your answer, and minute by minute from 5 minutes before a meeting.</td>
+  </tr>
+</table>
 
-Each part has its own switch in Settings.
-You can hide this Mac's addresses beside the notch before sharing your screen.
+<details>
+<summary><b>In full screen, without a notch, and turning it off</b></summary>
+
+- **Full screen:** the sign's figures stand there alone, with nothing black behind them, and only while an agent works or waits for you.
+- **Beside a real notch,** macOS itself keeps a black strip in full screen. A switch in Settings gives it the colour of the app below while the sign is there. It needs the Screen Recording permission.
+- **Without a notch:** the menu bar item is always there. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in. In full screen, click the very top edge, in the middle.
+- **Turn it off:** the eye at the top of the panel turns the notch off. Then only messages are seen there, and a click in its place still opens the panel.
+- The sign can cover long menus. Opening with the pointer, without a click, is a choice in Settings.
+
+</details>
+
+## Tools in the panel
+
+| Tool | What it does |
+|---|---|
+| **Kavulu** | Sinhala for "windows", off at first. Hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Needs the Accessibility permission. |
+| **Keep awake** | Keeps the Mac awake, also with the lid closed, with the screen on, for some hours, or from the start. |
+| **Monitor** | The brightness of an external monitor. |
+| **Tailscale** | Connect, choose an exit node, copy addresses. |
+| **Smart home** | Shows whether your own smart home's page is connected. A click opens it. |
+
+There is also a keyboard shortcut of your choice, and a history of your limits for 7 or 30 days. Each part has its own switch in Settings, and this Mac's addresses can be hidden before you share your screen.
+
+## Three styles
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ui/dark.png">
+  <img src="docs/ui/light.png" alt="The menu bar panel in its three styles: Orbit, Tiles and Timeline" width="100%">
+</picture>
+
+<p align="center"><sub>The menu bar panel in Orbit, Tiles and Timeline, each in light and dark. In light mode, Tiles and Timeline look like an LCD screen. The menu bar item shows each provider in turn. All pictures show sample data.</sub></p>
 
 ## Install
 
@@ -112,7 +134,7 @@ If a provider read fails, Try again retries just that provider unless it asked y
 
 - The providers can change their tools and pages at any time. IthiriBar then shows "unavailable" until it is updated.
 - The Gemini app's page is read in English.
-- macOS hides the menu bar while an app is in full screen, and IthiriBar with it.
+- macOS hides the menu bar while an app is in full screen, and the menu bar item with it. The notch can still be clicked.
 - The app is not notarized by Apple, so build it yourself.
 
 ## Logos
