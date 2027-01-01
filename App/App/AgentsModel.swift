@@ -12,7 +12,7 @@ import IthiriBarKit
 ///   own, so a slow one holds up neither the others nor the sessions.
 @Observable
 final class AgentsModel {
-    enum Reason { case timer, popoverOpened, manual }
+    enum Reason { case timer, popoverOpened, manual, failedRetry }
 
     private(set) var snapshot = Snapshot()
     /// When the sessions were last read, whether or not anything in them had moved.
@@ -24,6 +24,16 @@ final class AgentsModel {
     /// The agents being asked right now.
     private var asking: Set<Agent> = []
     var isRefreshing: Bool { !asking.isEmpty }
+    var readingAgents: Set<Agent> { asking }
+    var retryableAgents: Set<Agent> {
+        guard !showsSampleData, !isOffline else { return [] }
+        let now = Date()
+        return Set(agents.filter { agent in
+            guard let record = records[agent], record.problem != nil, record.action == nil,
+                  !asking.contains(agent), agent.isInstalled else { return false }
+            return record.schedule.isDue(.retryFailed, now: now, answeredAt: record.answeredAt)
+        })
+    }
 
     /// The agents to show, in the user's order.
     var agents: [Agent] = Agent.allCases {
@@ -95,20 +105,26 @@ final class AgentsModel {
         }
     }
 
+    func retry(_ agent: Agent) {
+        guard retryableAgents.contains(agent) else { return }
+        refresh(.failedRetry, only: agent)
+    }
+
     /// Asks the accounts that are due.
-    func refresh(_ reason: Reason = .timer) {
+    func refresh(_ reason: Reason = .timer, only target: Agent? = nil) {
         guard !showsSampleData, !isOffline else { return }
         let now = Date()
         let trigger: AccountSchedule.Trigger = switch reason {
         case .timer: .timer
         case .popoverOpened: .opened
         case .manual: .manual
+        case .failedRetry: .retryFailed
         }
-        for agent in agents where !asking.contains(agent) {
+        for agent in agents where (target == nil || agent == target) && !asking.contains(agent) {
             let record = records[agent] ?? AccountRecord()
             // A read that the network failed is made again in 2 minutes, not 10.
             let failedOffline = record.problem == AccountUsage.Problem.offline.description
-            guard record.schedule.isDue(failedOffline ? .opened : trigger, now: now, answeredAt: record.answeredAt,
+            guard record.schedule.isDue(failedOffline && trigger != .retryFailed ? .opened : trigger, now: now, answeredAt: record.answeredAt,
                                         limits: record.answer?.limits ?? []) else { continue }
             records[agent, default: AccountRecord()].schedule.recordAttempt(at: now)
             asking.insert(agent)

@@ -92,6 +92,7 @@ scripts/test.sh
 | Service status | The providers' public status pages |
 
 Limits are read every 10 minutes, and at most every 2 minutes when you open the panel or press refresh.
+If a provider read fails, Try again retries just that provider unless it asked you to wait.
 
 ## Privacy
 

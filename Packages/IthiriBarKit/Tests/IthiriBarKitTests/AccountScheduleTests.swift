@@ -40,6 +40,14 @@ struct AccountScheduleTests {
         #expect(schedule == AccountSchedule())
     }
 
+    @Test func aFailedReadCanBeRetriedImmediatelyButNotDuringARefusal() {
+        var schedule = AccountSchedule(lastAttempt: now)
+        #expect(schedule.isDue(.retryFailed, now: now, answeredAt: ago(30)))
+        schedule.recordRefusal(now: now)
+        #expect(!schedule.isDue(.retryFailed, now: now, answeredAt: ago(30)))
+        #expect(schedule.isDue(.retryFailed, now: schedule.blockedUntil!, answeredAt: ago(30)))
+    }
+
     @Test func theRecordsOutliveARelaunch() throws {
         let directory = try TemporaryDirectory()
         let store = AccountStore(directory: directory.url.appendingPathComponent("group"))

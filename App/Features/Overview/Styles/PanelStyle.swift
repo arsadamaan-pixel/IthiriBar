@@ -100,6 +100,8 @@ struct OverviewContext {
     var route: PanelRoute = .overview
     var onNavigate: (PanelRoute) -> Void = { _ in }
     var isRefreshing = false
+    var readingAgents: Set<Agent> = []
+    var retryableAgents: Set<Agent> = []
     /// When the sessions were last read; nil before the first time. Asked for by the one
     /// small view that shows it, so that a read which changed nothing redraws only that.
     var sessionsReadAt: () -> Date? = { nil }
@@ -108,6 +110,7 @@ struct OverviewContext {
     var onRefresh: () -> Void = {}
     /// A button beside an account's problem was pressed.
     var onAccountAction: (Agent, AccountAction) -> Void = { _, _ in }
+    var onRetry: (Agent) -> Void = { _ in }
     /// "Keep awake".
     var lid: LidSwitch?
     var onSettings: () -> Void = {}

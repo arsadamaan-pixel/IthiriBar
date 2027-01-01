@@ -122,7 +122,8 @@ struct AccountNotice: View {
 
     var body: some View {
         let account = context.snapshot.accounts[agent]
-        if context.snapshot.limits(for: agent).isEmpty || account?.action != nil {
+        if context.snapshot.limits(for: agent).isEmpty || account?.action != nil || context.retryableAgents.contains(agent)
+            || (account?.problem != nil && context.readingAgents.contains(agent)) {
             HStack(alignment: .firstTextBaseline) {
                 Text(account?.action?.explanation(for: agent) ?? unavailable(account))
                     .font(.system(size: 11)).foregroundStyle(ink.secondary)
@@ -130,6 +131,8 @@ struct AccountNotice: View {
                 Spacer(minLength: 10)
                 if let action = account?.action {
                     Button(action.title) { context.onAccountAction(agent, action) }.controlSize(.small)
+                } else if context.retryableAgents.contains(agent) {
+                    Button("Try again") { context.onRetry(agent) }.controlSize(.small)
                 }
             }
         }
@@ -137,6 +140,9 @@ struct AccountNotice: View {
 
     private func unavailable(_ account: AccountStatus?) -> String {
         guard agent.isInstalled else { return "\(agent.title) is not installed on this Mac." }
+        if context.readingAgents.contains(agent) { return "Reading\u{2026}" }
+        // The old figures are still there, and the line that calls them stale says why.
+        if !context.snapshot.limits(for: agent).isEmpty { return "Last read failed." }
         return account?.problem.map { "Unavailable: \($0)." } ?? "Reading\u{2026}"
     }
 }

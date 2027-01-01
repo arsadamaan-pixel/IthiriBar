@@ -12,14 +12,16 @@ enum Render {
             let name = scheme == .dark ? "dark" : "light"
             save(panels(.sample), scheme, to: folder.appending(path: "\(name).png"))
             for (state, snapshot) in states {
-                save(panels(snapshot, agents: state == "three" ? [.claude, .codex, .geminiApp] : Agent.allCases), scheme,
+                save(panels(snapshot, agents: state == "three" ? [.claude, .codex, .geminiApp] : Agent.allCases,
+                            retryableAgents: state == "failed" ? [.claude, .codex] : []), scheme,
                      to: folder.appending(path: "\(state)-\(name).png"))
             }
             save(panels(.sample, sections: []), scheme, to: folder.appending(path: "hidden-\(name).png"))
             save(panels(.sample, route: .status(.claude)), scheme, to: folder.appending(path: "status-\(name).png"))
         }
         for (state, extras, snapshot) in notchStates {
-            save(notch(extras, snapshot), .dark, to: folder.appending(path: "notch-\(state).png"))
+            save(notch(extras, snapshot, retryableAgents: state == "failed" ? [.claude, .codex] : []), .dark,
+                 to: folder.appending(path: "notch-\(state).png"))
         }
         var refused = NotchExtras()
         refused.calendarNeedsPermission = true
@@ -71,20 +73,23 @@ enum Render {
         save(turns.padding(12).background(.black), .dark, to: folder.appending(path: "menubar.png"))
     }
 
-    private static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, sections: [PanelSection]? = nil, route: PanelRoute = .overview) -> some View {
+    private static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, sections: [PanelSection]? = nil,
+                               route: PanelRoute = .overview, retryableAgents: Set<Agent> = []) -> some View {
         HStack(alignment: .top, spacing: 24) {
             ForEach(PanelStyleID.allCases, id: \.self) { style in
                 OverviewView(style: style, context: OverviewContext(
                     snapshot: snapshot, agents: agents, sections: sections, statuses: ServiceStatus.sampleAll(),
-                    route: route, sessionsReadAt: { .now }, showsForecast: true))
+                    route: route, retryableAgents: retryableAgents, sessionsReadAt: { .now }, showsForecast: true))
                     .frame(width: PanelStyles.style(style).width)
                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
         }
     }
 
-    private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot, sections: [PanelSection]? = nil) -> some View {
-        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, sections: sections, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
+    private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot, sections: [PanelSection]? = nil,
+                              retryableAgents: Set<Agent> = []) -> some View {
+        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, sections: sections, statuses: ServiceStatus.sampleAll(),
+                                               retryableAgents: retryableAgents, sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
                       extras: extras, notch: CGSize(width: 185, height: 32))
             .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
             .background(.black, in: NotchShape(radius: 26))
@@ -113,7 +118,8 @@ enum Render {
         broken.agenda = Agenda(events: [], now: now, calendar: .current)
         broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isAllowed: false, buttons: [.leftHalf]), .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
         plain.tools = [.home(.init(reach: .off, status: nil))]
-        return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1), ("hard", plain, states.first { $0.0 == "hard" }!.1)]
+        return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1),
+                ("hard", plain, states.first { $0.0 == "hard" }!.1), ("failed", plain, states.first { $0.0 == "failed" }!.1)]
     }
 
     /// What the sample does not show: old figures, no figures, fewer providers, and limits
@@ -124,6 +130,12 @@ enum Render {
         for agent in Agent.allCases { stale.lastWritten[agent] = now.addingTimeInterval(-47 * 60) }
         stale.accounts[.claude] = AccountStatus(problem: "Offline")
         stale.credits[.codex] = Credits(balance: 12.4)
+
+        var failed = Snapshot.sample
+        failed.limits.removeAll { $0.agent == .claude }
+        failed.accounts[.claude] = AccountStatus(problem: "no answer")
+        failed.accounts[.codex] = AccountStatus(problem: "unavailable")
+        failed.lastWritten[.codex] = now.addingTimeInterval(-47 * 60)
 
         var signedOut = Snapshot.sample
         signedOut.limits.removeAll { $0.agent == .geminiApp || $0.agent == .antigravity }
@@ -143,7 +155,7 @@ enum Render {
             limit(.antigravity, "5h \u{00B7} Claude/GPT", 7, 5),
         ]
         hard.lastModels[.geminiApp] = "Gemini 3.5 Pro Thinking Experimental \u{00B7} high"
-        return [("stale", stale), ("signedout", signedOut), ("three", .sample), ("hard", hard)]
+        return [("stale", stale), ("signedout", signedOut), ("three", .sample), ("hard", hard), ("failed", failed)]
     }
 
     private static func save(_ view: NSView, to file: URL) {

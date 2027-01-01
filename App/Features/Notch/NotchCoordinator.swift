@@ -106,6 +106,7 @@ final class NotchCoordinator {
 
     /// Together with the sessions, every 2 seconds.
     func readAddresses() {
+        guard settings.notchShowsAddresses else { return }
         let now = MacAddresses.current()
         if now != addresses { addresses = now }
     }
@@ -120,7 +121,7 @@ final class NotchCoordinator {
                 guard !Task.isCancelled else { return }
                 for event in turns.observe(model.snapshot.conversations, now: .now) { say(event) }
                 turn += 1
-                calendar.tick(now: .now)
+                if !panel.isOpen { calendar.tick(now: .now) }
                 showSign()
             }
             try? await Task.sleep(for: .seconds(Self.interval))
@@ -230,9 +231,11 @@ struct NotchPage: View {
             snapshot: model.snapshot, agents: settings.agents, sections: settings.sections,
             statuses: status.statuses, statusProblems: status.problems,
             isRefreshing: model.isRefreshing || status.isRefreshing,
+            readingAgents: model.readingAgents, retryableAgents: model.retryableAgents,
             sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual); notch.calendar.refresh() },
             onAccountAction: { agent, action in leave { model.perform(action, for: agent) } },
+            onRetry: { model.retry($0) },
             lid: AppDependencies.shared.lid,
             onSettings: { leave { AppDependencies.shared.settingsWindow.show() } },
             onQuit: { NSApp.terminate(nil) }),

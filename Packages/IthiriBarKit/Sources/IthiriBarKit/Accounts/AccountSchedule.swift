@@ -10,10 +10,11 @@ import Foundation
 ///   window that has started over since it was read.
 /// - **A refusal** stops every ask for 15 minutes, doubling with each refusal in a row up
 ///   to 2 hours.
+/// - **Trying a failed read again** skips the 2-minute floor, but never a refusal's wait.
 ///
 /// Pure: every clock reading and every signal arrives as an argument.
 public struct AccountSchedule: Equatable, Codable, Sendable {
-    public enum Trigger: Sendable { case timer, opened, manual }
+    public enum Trigger: Sendable { case timer, opened, manual, retryFailed }
 
     /// When the account was last asked, whatever came of it.
     public var lastAttempt: Date?
@@ -38,6 +39,7 @@ public struct AccountSchedule: Equatable, Codable, Sendable {
     /// Whether to ask now, given the last answer: when it came, and its windows.
     public func isDue(_ trigger: Trigger, now: Date, answeredAt: Date?, limits: [UsageLimit] = []) -> Bool {
         if let blockedUntil, blockedUntil > now { return false }
+        if trigger == .retryFailed { return true }
         let since = lastAttempt.map { now.timeIntervalSince($0) } ?? .infinity
         if trigger != .timer || limits.contains(where: { $0.hasRolledOver(by: now) }) { return since >= Self.floor }
         return since >= (answeredAt == nil ? Self.untilFirstAnswer : Self.regular)
