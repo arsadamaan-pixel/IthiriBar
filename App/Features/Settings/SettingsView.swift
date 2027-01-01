@@ -101,6 +101,7 @@ struct SettingsView: View {
         } footer: {
             Footnote("Off until you turn it on. IthiriBar reads the limits only while it runs.")
         }
+        UpdateSettings()
         Section {
             Picker("Show IthiriBar in", selection: $settings.presence) {
                 ForEach(AppSettings.Presence.allCases, id: \.self) { Text($0.title).tag($0) }

@@ -14,6 +14,7 @@ final class AppDependencies {
     let status: StatusModel
     let notifier = Notifier()
     let lid = LidSwitch()
+    let updater = Updater()
     let notch: NotchCoordinator
     let history = HistoryKeeper()
     private let hotKey = HotKey()
@@ -192,7 +193,24 @@ final class AppDependencies {
         if !hotKey.set(settings.shortcut) { Log.app.notice("the shortcut is taken by another app") }
         model.start()
         status.start()
+        updater.canRestart = { [weak self] in self?.isIdle ?? false }
+        updater.start()
+        if let version = updater.newVersion() {
+            let color = Palette.color(.calm, .dark)
+            notch.panel.say(NotchMessage(icon: AnyView(Image(systemName: "arrow.down.circle").font(.system(size: 16)).foregroundStyle(color)),
+                                         title: "Updated to \(version)", detail: "IthiriBar", symbol: "checkmark.circle.fill", color: color) { [weak self] in
+                self?.showPanel()
+            })
+        }
         Log.app.notice("IthiriBar started")
+    }
+
+    /// Nothing of the app is open, and a restart would not end "Keep awake".
+    private var isIdle: Bool {
+        !notch.panel.isOpen && !statusItem.isPopoverShown
+            && !NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+            && LidRule.outlivesRestart(isOn: lid.isOn, holdsLid: lid.holdsLid, hasEnd: lid.endsAt != nil,
+                                       startsWithLid: settings.awakeAtStart.withLid, isLidShut: LidGuard.isLidShut)
     }
 
     /// False when macOS refuses it; the old one then stays.

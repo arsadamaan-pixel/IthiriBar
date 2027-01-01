@@ -147,6 +147,14 @@ You need:
 - macOS 26 or later. Tested on macOS 27.3 with Apple silicon only.
 - The command line tools of the providers you use, signed in: `codex`, `claude` and `agy`. The Gemini app needs no tool.
 
+1. Download `IthiriBar.zip` from the [latest release](https://github.com/arsadamaan-pixel/IthiriBar/releases/latest) and open it.
+2. Move IthiriBar to your Applications folder, and open it there.
+3. Apple has not checked the app, so macOS stops it the first time. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+From then on it keeps itself up to date: it looks for a new version every four hours and installs it while none of its windows is open and "Keep awake" is off. To stop that, turn off **Settings > General > Update IthiriBar by itself**.
+
+### Build it yourself
+
 Xcode is not needed. Install Apple's Command Line Tools with the macOS 26.5 SDK, then:
 
 ```sh
@@ -156,6 +164,8 @@ open /Applications/IthiriBar.app
 ```
 
 Run the app from Applications. A copy inside Documents makes macOS ask for access to your documents, which the app does not need.
+
+A copy you build yourself never updates itself.
 
 If your SDK is somewhere else, set `SDKROOT` first. The macOS 27 SDK does not work without Xcode.
 
@@ -191,6 +201,7 @@ If a provider read fails, Try again retries just that provider unless it asked y
 - The calendar is read only after you turn it on and macOS has asked you. Events are not stored or sent.
 - The history holds only the limit, the day and the percentage. It stays on your Mac, and "Clear history" deletes it.
 - The optional colour beside the notch needs Screen Recording permission. While the sign is shown in full screen, it reads one line of the screen just below the strip; nothing is kept or sent.
+- A downloaded copy asks GitHub for new versions. Nothing about you or your Mac is added to that, but GitHub sees your IP address, as with any download. An update is installed only if it carries the project's own signature.
 - Settings, including your home server's address, and the last limits read are saved only on this Mac.
 - Notifications never contain session text or a meeting title. Clicking one of this Mac's or Tailscale's addresses copies it to the clipboard.
 - IthiriBar asks the public status pages of Claude and OpenAI (you can turn this off), `api.anthropic.com` to see whether the internet answers, Google's Gemini page after you sign in, and your own home server after you enter its address. It only reads the home server's state; nothing is changed there. The providers' own tools speak to their providers.
@@ -200,7 +211,7 @@ If a provider read fails, Try again retries just that provider unless it asked y
 - The providers can change their tools and pages at any time. IthiriBar then shows "unavailable" until it is updated.
 - The Gemini app's page is read in English.
 - macOS hides the menu bar while an app is in full screen, and the menu bar item with it. The notch can still be clicked.
-- The app is not notarized by Apple, so build it yourself.
+- The app is not notarized by Apple, so macOS asks you to allow it once, after the first download.
 
 ## Logos
 

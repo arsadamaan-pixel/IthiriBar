@@ -42,10 +42,13 @@ nonisolated enum LidGuard {
     }
 
     /// Whether this Mac has a lid at all.
-    static let hasLid: Bool = {
+    static let hasLid = lidState() != nil
+    static var isLidShut: Bool { lidState() == true }
+
+    private static func lidState() -> Bool? {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-        guard service != 0 else { return false }
+        guard service != 0 else { return nil }
         defer { IOObjectRelease(service) }
-        return IORegistryEntryCreateCFProperty(service, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0) != nil
-    }()
+        return IORegistryEntryCreateCFProperty(service, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool
+    }
 }

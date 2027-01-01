@@ -3,5 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>com.apple.security.personal-information.calendars</key><true/>
+	<!-- The certificate has no Apple team, and macOS would refuse to load Sparkle. -->
+	<key>com.apple.security.cs.disable-library-validation</key><true/>
 </dict>
 </plist>
