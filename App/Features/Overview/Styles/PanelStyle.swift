@@ -87,9 +87,8 @@ enum PanelPresentation {
 struct OverviewContext {
     let snapshot: Snapshot
     let agents: [Agent]
-    /// The blocks to draw, in order. Empty means "every agent, then the conversations" -
-    /// what a preview or the screenshot harness wants without having to say so.
-    var sections: [PanelSection] = []
+    /// The blocks to draw, in order. Nil uses the default arrangement for previews.
+    var sections: [PanelSection]? = nil
     /// What each agent's status page says. Empty while the check is turned off, and the
     /// panel then draws no status at all.
     var statuses: [Agent: ServiceStatus] = [:]
@@ -128,7 +127,7 @@ struct OverviewContext {
 
     /// `sections`, or the default arrangement when none was given.
     var drawnSections: [PanelSection] {
-        sections.isEmpty ? agents.map(PanelSection.agent) + [.conversations] : sections
+        sections ?? agents.map(PanelSection.agent) + [.conversations]
     }
 }
 

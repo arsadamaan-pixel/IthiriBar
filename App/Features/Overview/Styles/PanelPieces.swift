@@ -124,7 +124,7 @@ struct AccountNotice: View {
         let account = context.snapshot.accounts[agent]
         if context.snapshot.limits(for: agent).isEmpty || account?.action != nil {
             HStack(alignment: .firstTextBaseline) {
-                Text(account?.action?.explanation ?? unavailable(account))
+                Text(account?.action?.explanation(for: agent) ?? unavailable(account))
                     .font(.system(size: 11)).foregroundStyle(ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 10)

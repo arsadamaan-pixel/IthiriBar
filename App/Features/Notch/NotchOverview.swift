@@ -56,15 +56,20 @@ struct NotchOverview: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             let showsSessions = context.drawnSections.contains(.conversations)
-            if showsSessions || extras.agenda != nil {
+            if showsSessions || extras.agenda != nil || extras.calendarNeedsPermission {
                 HStack(spacing: Self.gap) {
-                    if showsSessions { NotchSessions(sessions: context.conversations, isTall: extras.agenda != nil, ink: ink, onOpen: extras.onSession) }
+                    if showsSessions { NotchSessions(sessions: context.conversations, isTall: extras.agenda != nil || extras.calendarNeedsPermission, ink: ink, onOpen: extras.onSession) }
                     if let agenda = extras.agenda {
                         CalendarCard(agenda: agenda, look: extras.look, now: now, ink: ink)
                             .frame(maxWidth: showsSessions ? 304 : .infinity)
+                    } else if extras.calendarNeedsPermission {
+                        NotchTile(title: "Next meeting", symbol: "calendar", note: "Needs permission", noteColor: ink.secondary, ink: ink) {
+                            NotchPill(title: "Set up", action: extras.onCalendarSetUp)
+                        }
+                        .frame(maxWidth: showsSessions ? 304 : .infinity)
                     }
                 }
-                .frame(height: extras.agenda.map(rowHeight))
+                .frame(height: extras.agenda != nil || extras.calendarNeedsPermission ? rowHeight(extras.agenda) : nil)
             }
             if extras.hasTools {
                 NotchToolsRow(tools: extras.tools, lid: context.lid, showsDevices: $showsDevices, ink: ink)
@@ -73,10 +78,10 @@ struct NotchOverview: View {
     }
 
     /// Of the sessions and the calendar together: what the longer one needs, up to a limit.
-    private func rowHeight(_ agenda: Agenda) -> CGFloat {
-        let days = agenda.days.filter { !$0.events.isEmpty }
+    private func rowHeight(_ agenda: Agenda?) -> CGFloat {
+        let days = agenda?.days.filter { !$0.events.isEmpty } ?? []
         let events = CGFloat(days.reduce(0) { $0 + $1.events.count }) * 20 + CGFloat(days.count) * 22
-        return min(216, max(CGFloat(context.conversations.count) * 40 + 40, (agenda.next == nil ? 92 : 108) + events))
+        return min(216, max(CGFloat(context.conversations.count) * 40 + 40, (agenda?.next == nil ? 92 : 108) + events))
     }
 
     // MARK: Header and footer
@@ -86,7 +91,7 @@ struct NotchOverview: View {
         HStack(spacing: 0) {
             HStack(spacing: 9) {
                 BrandView(isDark: true, ink: nil, animates: animates).fixedSize()
-                AddressLines(addresses: extras.addresses, ink: ink).layoutPriority(1)
+                if extras.showsAddresses { AddressLines(addresses: extras.addresses, ink: ink).layoutPriority(1) }
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity)
@@ -138,7 +143,10 @@ struct NotchOverview: View {
 /// What the notch panel shows beside the providers and sessions; nil is "turned off".
 struct NotchExtras {
     var addresses = MacAddresses.choose(from: [], preferred: [])
+    var showsAddresses = true
     var agenda: Agenda?
+    var calendarNeedsPermission = false
+    var onCalendarSetUp: () -> Void = {}
     /// An event's account in a word, and its calendar's colour.
     var look: (AgendaEvent) -> (account: String, color: Color) = { ($0.account, Palette.agent(.geminiApp, .dark)) }
     var tools: [NotchTool] = []

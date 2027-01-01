@@ -22,6 +22,7 @@ struct NotchSettings: View {
         }
         Section {
             Toggle("Hide the menu bar item while the notch panel is available", isOn: $settings.hidesMenuBarItem).disabled(!settings.notchEnabled)
+            Toggle("Show this Mac's addresses", isOn: $settings.notchShowsAddresses).disabled(!settings.notchEnabled)
         } footer: {
             Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. While \"Keep awake\" keeps the Mac awake, only its tile in the panel tells so.")
         }

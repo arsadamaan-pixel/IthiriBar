@@ -30,6 +30,7 @@ final class AppSettings {
         static let hidesMenuBarItem = "hidesMenuBarItem"
         static let notchPointer = "notchOpensByPointer"
         static let notchSign = "notchShowsSign"
+        static let notchAddresses = "notchShowsAddresses"
         static let tellsFinished = "notchTellsFinished"
         static let tellsWaiting = "notchTellsWaiting"
         static let forecast = "showsForecast"
@@ -261,6 +262,7 @@ final class AppSettings {
     var notchOpensByPointer: Bool { didSet { defaults.set(notchOpensByPointer, forKey: Keys.notchPointer) } }
     /// The agent at work and its limits beside the closed notch.
     var notchShowsSign: Bool { didSet { defaults.set(notchShowsSign, forKey: Keys.notchSign) } }
+    var notchShowsAddresses: Bool { didSet { defaults.set(notchShowsAddresses, forKey: Keys.notchAddresses) } }
     var notchTellsFinished: Bool { didSet { defaults.set(notchTellsFinished, forKey: Keys.tellsFinished) } }
     var notchTellsWaiting: Bool { didSet { defaults.set(notchTellsWaiting, forKey: Keys.tellsWaiting) } }
     var showsForecast: Bool { didSet { defaults.set(showsForecast, forKey: Keys.forecast) } }
@@ -374,6 +376,7 @@ final class AppSettings {
         hidesMenuBarItem = defaults.bool(forKey: Keys.hidesMenuBarItem)
         notchOpensByPointer = defaults.object(forKey: Keys.notchPointer) as? Bool ?? true
         notchShowsSign = defaults.bool(forKey: Keys.notchSign)
+        notchShowsAddresses = defaults.object(forKey: Keys.notchAddresses) as? Bool ?? true
         notchTellsFinished = defaults.object(forKey: Keys.tellsFinished) as? Bool ?? true
         notchTellsWaiting = defaults.object(forKey: Keys.tellsWaiting) as? Bool ?? true
         showsForecast = defaults.object(forKey: Keys.forecast) as? Bool ?? true

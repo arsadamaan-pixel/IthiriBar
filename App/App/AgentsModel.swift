@@ -50,7 +50,6 @@ final class AgentsModel {
     @ObservationIgnored private var codexFile = Reading()
     @ObservationIgnored private let network = NWPathMonitor()
     /// This Mac has no network at all.
-    // shortcut: a network without internet is not noticed, and `claude` then repeats its last figure as new; ask Anthropic's status page too if it matters.
     @ObservationIgnored private var isOffline = false
 
     func start() {
@@ -85,11 +84,11 @@ final class AgentsModel {
     static var isDisplayAsleep: Bool { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
 
     /// Does what the panel's button beside an account's problem offers.
-    func perform(_ action: AccountAction) {
+    func perform(_ action: AccountAction, for agent: Agent) {
         switch action {
         case .signInToGemini: gemini.signIn()
-        case .signInToAntigravity:
-            guard let tool = CommandLineTool(named: "agy"),
+        case .signInToTool:
+            guard let name = agent.toolName, let tool = CommandLineTool(named: name),
                   let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { return }
             // Terminal runs a program that it is asked to open: no permission to control it is needed.
             NSWorkspace.shared.open([tool.url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())

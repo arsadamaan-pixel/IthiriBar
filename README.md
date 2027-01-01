@@ -51,6 +51,7 @@ On a Mac with a notch, rest the pointer on it or click it: a panel opens with ev
 - **Keyboard shortcut** of your choice, and a **history** of your limits for 7 or 30 days.
 
 Each part has its own switch in Settings.
+You can hide this Mac's addresses beside the notch before sharing your screen.
 
 ## Install
 
@@ -107,7 +108,6 @@ Limits are read every 10 minutes, and at most every 2 minutes when you open the 
 
 - The providers can change their tools and pages at any time. IthiriBar then shows "unavailable" until it is updated.
 - The Gemini app's page is read in English.
-- On a network without internet access, `claude` can repeat its last figure, and IthiriBar shows it as new.
 - macOS hides the menu bar while an app is in full screen, and IthiriBar with it.
 - The app is not notarized by Apple, so build it yourself.
 

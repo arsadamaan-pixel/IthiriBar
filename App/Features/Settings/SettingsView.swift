@@ -215,10 +215,10 @@ struct SettingsView: View {
             Footnote("Its limits are only on Google's own page, which IthiriBar opens in a private browser of its own. Disconnect deletes everything that browser stored.")
         }
         if Agent.antigravity.isInstalled {
-            let isSignedOut = model.snapshot.accounts[.antigravity]?.action == .signInToAntigravity
+            let isSignedOut = model.snapshot.accounts[.antigravity]?.action == .signInToTool
             Section {
                 LabeledContent(isSignedOut ? "Signed out" : "Sign-in") {
-                    Button(isSignedOut ? "Sign in\u{2026}" : "Open its tool") { model.perform(.signInToAntigravity) }.controlSize(.small)
+                    Button(isSignedOut ? "Sign in\u{2026}" : "Open its tool") { model.perform(.signInToTool, for: .antigravity) }.controlSize(.small)
                 }
             } header: {
                 Text("Antigravity")

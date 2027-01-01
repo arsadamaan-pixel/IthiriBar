@@ -60,9 +60,23 @@ struct ProviderTests {
         #expect(AccountUsage.problem(from: "failed to fetch codex rate limits: 500") == .unreadable)
         #expect(AccountUsage.problem(from: "Please log in") == .notSignedIn)
         #expect(AccountUsage.problem(from: "Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.") == .notSignedIn)
-        #expect(AccountUsage.Problem.notSignedIn.action(for: .antigravity) == .signInToAntigravity)
-        #expect(AccountUsage.Problem.notSignedIn.action(for: .claude) == nil)
+        for agent in [Agent.antigravity, .claude, .codex] {
+            #expect(AccountUsage.Problem.notSignedIn.action(for: agent) == .signInToTool)
+        }
+        #expect(AccountUsage.Problem.notSignedIn.action(for: .geminiApp) == nil)
         #expect(AccountUsage.Problem.offline.action(for: .antigravity) == nil)
+        #expect(AccountAction.signInToTool.rawValue == "signInToAntigravity")
+        #expect((try? JSONDecoder().decode(AccountAction.self, from: Data(#""signInToAntigravity""#.utf8))) == .signInToTool)
+        #expect(AccountAction.signInToTool.explanation(for: .claude).contains("/login"))
+    }
+
+    @Test func claudeCheckAcceptsAnyHTTPAnswerButRejectsTransportFailure() async {
+        let reachable = URLSessionConfiguration.ephemeral
+        reachable.protocolClasses = [ClaudeStatusStub.self]
+        #expect(await AccountUsage.claudeOnline(session: URLSession(configuration: reachable)))
+        let offline = URLSessionConfiguration.ephemeral
+        offline.protocolClasses = [ClaudeOfflineStub.self]
+        #expect(!(await AccountUsage.claudeOnline(session: URLSession(configuration: offline))))
     }
 
     @Test func protobufReadsNumbersAndNestedMessagesAndRefusesRubbish() {
@@ -91,6 +105,21 @@ struct ProviderTests {
         #expect(!ProcessTree.isRunning(helper))
         await #expect(throws: CommandLineTool.Failure.failed("429\n")) { _ = try await shell.run(["-c", "echo 429 >&2; exit 1"]) }
     }
+}
+
+private class ClaudeStatusStub: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        precondition(request.httpMethod == "HEAD" && request.timeoutInterval == 8 && !request.httpShouldHandleCookies)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+private final class ClaudeOfflineStub: ClaudeStatusStub {
+    override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
 }
 
 @Suite("SessionMonitor")

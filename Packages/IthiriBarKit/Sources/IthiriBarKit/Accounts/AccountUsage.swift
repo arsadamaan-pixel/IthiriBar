@@ -30,7 +30,7 @@ public enum AccountUsage {
         public func action(for agent: Agent) -> AccountAction? {
             switch (self, agent) {
             case (.needsGoogleSignIn, _): .signInToGemini
-            case (.notSignedIn, .antigravity): .signInToAntigravity
+            case (.notSignedIn, .claude), (.notSignedIn, .codex), (.notSignedIn, .antigravity): .signInToTool
             default: nil
             }
         }
@@ -48,6 +48,7 @@ public enum AccountUsage {
                                                 until: CodexReader.hasAnswer)
                 return CodexReader.accountReading(from: output)
             case .claude:
+                guard await claudeOnline() else { return .failure(.offline) }
                 let output = try await tool.run(["-p", "/usage", "--output-format", "json", "--no-session-persistence"])
                 return ClaudeReader.accountReading(from: output, now: now)
             case .antigravity:
@@ -61,6 +62,24 @@ public enum AccountUsage {
             return .failure(problem(from: message))
         } catch {
             return .failure(.unreadable)
+        }
+    }
+
+    /// Whether the internet really answers. Without it `claude` repeats its last figure as if it
+    /// were new. Any answer will do, an error page too.
+    static func claudeOnline(session: URLSession = .shared) async -> Bool {
+        guard let page = Agent.claude.statusPage else { return false }
+        var request = URLRequest(url: page)
+        request.httpMethod = "HEAD"
+        request.timeoutInterval = 8
+        request.httpShouldHandleCookies = false
+        // An answer kept from before says nothing about now.
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        do {
+            _ = try await session.data(for: request)
+            return true
+        } catch {
+            return false
         }
     }
 
@@ -84,17 +103,17 @@ public enum AccountUsage {
 /// What the panel offers to do about an account that did not answer.
 public enum AccountAction: String, Codable, Sendable {
     case signInToGemini
-    /// In Terminal: its tool signs in itself when it is started with nothing to do.
-    case signInToAntigravity
+    // Keep the stored value so existing account records still decode.
+    case signInToTool = "signInToAntigravity"
 
     public var title: String { "Sign in" }
 
-    public var explanation: String {
+    public func explanation(for agent: Agent) -> String {
         switch self {
         case .signInToGemini:
             "The Gemini app shows its limits only on its own web page. Sign in to Google in the window that opens; this app never sees your password."
-        case .signInToAntigravity:
-            "Antigravity's tool is signed out. Sign in to it in the Terminal window that opens, then refresh; this app never sees your password."
+        case .signInToTool:
+            "\(agent.title)'s tool is signed out. \(agent == .claude ? "Type /login in" : "Sign in to it in") the Terminal window that opens, then refresh; this app never sees your password."
         }
     }
 }

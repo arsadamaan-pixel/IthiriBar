@@ -15,11 +15,18 @@ enum Render {
                 save(panels(snapshot, agents: state == "three" ? [.claude, .codex, .geminiApp] : Agent.allCases), scheme,
                      to: folder.appending(path: "\(state)-\(name).png"))
             }
+            save(panels(.sample, sections: []), scheme, to: folder.appending(path: "hidden-\(name).png"))
             save(panels(.sample, route: .status(.claude)), scheme, to: folder.appending(path: "status-\(name).png"))
         }
         for (state, extras, snapshot) in notchStates {
             save(notch(extras, snapshot), .dark, to: folder.appending(path: "notch-\(state).png"))
         }
+        var refused = NotchExtras()
+        refused.calendarNeedsPermission = true
+        save(notch(refused, .sample), .dark, to: folder.appending(path: "notch-calendar-refused.png"))
+        var hidden = NotchExtras()
+        hidden.showsAddresses = false
+        save(notch(hidden, .sample, sections: []), .dark, to: folder.appending(path: "notch-hidden.png"))
         func session(_ name: String, _ busy: Bool, _ waiting: Bool = false) -> Conversation {
             Conversation(agent: .claude, id: name, name: name, project: name, isBusy: busy, pid: 1, isWaiting: waiting)
         }
@@ -64,11 +71,11 @@ enum Render {
         save(turns.padding(12).background(.black), .dark, to: folder.appending(path: "menubar.png"))
     }
 
-    private static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, route: PanelRoute = .overview) -> some View {
+    private static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, sections: [PanelSection]? = nil, route: PanelRoute = .overview) -> some View {
         HStack(alignment: .top, spacing: 24) {
             ForEach(PanelStyleID.allCases, id: \.self) { style in
                 OverviewView(style: style, context: OverviewContext(
-                    snapshot: snapshot, agents: agents, statuses: ServiceStatus.sampleAll(),
+                    snapshot: snapshot, agents: agents, sections: sections, statuses: ServiceStatus.sampleAll(),
                     route: route, sessionsReadAt: { .now }, showsForecast: true))
                     .frame(width: PanelStyles.style(style).width)
                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
@@ -76,8 +83,8 @@ enum Render {
         }
     }
 
-    private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot) -> some View {
-        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
+    private static func notch(_ extras: NotchExtras, _ snapshot: Snapshot, sections: [PanelSection]? = nil) -> some View {
+        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, sections: sections, statuses: ServiceStatus.sampleAll(), sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
                       extras: extras, notch: CGSize(width: 185, height: 32))
             .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
             .background(.black, in: NotchShape(radius: 26))
@@ -121,7 +128,7 @@ enum Render {
         var signedOut = Snapshot.sample
         signedOut.limits.removeAll { $0.agent == .geminiApp || $0.agent == .antigravity }
         signedOut.accounts[.geminiApp] = AccountStatus(problem: "Signed out", action: .signInToGemini)
-        signedOut.accounts[.antigravity] = AccountStatus(problem: "sign in again", action: .signInToAntigravity)
+        signedOut.accounts[.antigravity] = AccountStatus(problem: "sign in again", action: .signInToTool)
         signedOut.conversations = []
 
         func limit(_ agent: Agent, _ title: String, _ used: Double, _ hours: Double?) -> UsageLimit {

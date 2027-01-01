@@ -232,7 +232,7 @@ struct NotchPage: View {
             isRefreshing: model.isRefreshing || status.isRefreshing,
             sessionsReadAt: { model.sessionsReadAt }, showsForecast: settings.showsForecast,
             onRefresh: { model.refresh(.manual); status.refresh(.manual); notch.calendar.refresh() },
-            onAccountAction: { _, action in leave { model.perform(action) } },
+            onAccountAction: { agent, action in leave { model.perform(action, for: agent) } },
             lid: AppDependencies.shared.lid,
             onSettings: { leave { AppDependencies.shared.settingsWindow.show() } },
             onQuit: { NSApp.terminate(nil) }),
@@ -255,6 +255,7 @@ struct NotchPage: View {
 
     private var extras: NotchExtras {
         var extras = NotchExtras(addresses: notch.addresses)
+        extras.showsAddresses = settings.notchShowsAddresses
         if notch.calendar.access == .allowed {
             let choices = notch.calendar.calendars
             extras.agenda = notch.calendar.agenda
@@ -262,6 +263,9 @@ struct NotchPage: View {
                 let choice = choices.first { $0.id == event.calendarID }
                 return (choice?.kind ?? event.account, choice?.color.map { Color(cgColor: $0) } ?? Palette.agent(.geminiApp, .dark))
             }
+        } else if notch.calendar.access == .refused {
+            extras.calendarNeedsPermission = true
+            extras.onCalendarSetUp = { leave { CalendarModel.openPrivacy() } }
         }
         extras.tools = settings.tools.compactMap(tool)
         let home = notch.home

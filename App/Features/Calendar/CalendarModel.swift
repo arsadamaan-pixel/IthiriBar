@@ -62,6 +62,10 @@ final class CalendarModel {
     }
 
     func refresh() {
+        if access == .refused, EKEventStore.authorizationStatus(for: .event) == .fullAccess {
+            enable()
+            return
+        }
         guard access == .allowed, let store else { return }
         guard !reading else { pending = true; return }
         reading = true
