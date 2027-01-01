@@ -74,7 +74,9 @@ final class NotchPanelController {
     var signPlaces: [(notch: CGRect, isFullScreen: Bool)] {
         places.compactMap { place in
             if place.isFullScreen && !showsSignInFullScreen { return nil }
-            return (place.notch, place.isFullScreen)
+            // macOS keeps the strip beside a real notch black in full screen: below it the app shows through.
+            let isBelow = place.isFullScreen && !place.isDrawn
+            return (isBelow ? place.notch.offsetBy(dx: 0, dy: -place.notch.height) : place.notch, place.isFullScreen)
         }
     }
     var notch: CGRect? { place?.notch }
