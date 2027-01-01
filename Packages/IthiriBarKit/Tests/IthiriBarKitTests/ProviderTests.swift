@@ -59,6 +59,10 @@ struct ProviderTests {
         #expect(AccountUsage.problem(from: "failed to fetch codex rate limits: 429 Too Many Requests") == .rateLimited)
         #expect(AccountUsage.problem(from: "failed to fetch codex rate limits: 500") == .unreadable)
         #expect(AccountUsage.problem(from: "Please log in") == .notSignedIn)
+        #expect(AccountUsage.problem(from: "Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.") == .notSignedIn)
+        #expect(AccountUsage.Problem.notSignedIn.action(for: .antigravity) == .signInToAntigravity)
+        #expect(AccountUsage.Problem.notSignedIn.action(for: .claude) == nil)
+        #expect(AccountUsage.Problem.offline.action(for: .antigravity) == nil)
     }
 
     @Test func protobufReadsNumbersAndNestedMessagesAndRefusesRubbish() {

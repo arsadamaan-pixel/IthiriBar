@@ -27,7 +27,13 @@ public enum AccountUsage {
         }
 
         /// What a person can do about it from the panel, when there is something.
-        public var action: AccountAction? { self == .needsGoogleSignIn ? .signInToGemini : nil }
+        public func action(for agent: Agent) -> AccountAction? {
+            switch (self, agent) {
+            case (.needsGoogleSignIn, _): .signInToGemini
+            case (.notSignedIn, .antigravity): .signInToAntigravity
+            default: nil
+            }
+        }
     }
 
     /// What the provider reports, or why it could not be asked. The Gemini app has no tool;
@@ -78,10 +84,17 @@ public enum AccountUsage {
 /// What the panel offers to do about an account that did not answer.
 public enum AccountAction: String, Codable, Sendable {
     case signInToGemini
+    /// In Terminal: its tool signs in itself when it is started with nothing to do.
+    case signInToAntigravity
 
     public var title: String { "Sign in" }
 
     public var explanation: String {
-        "The Gemini app shows its limits only on its own web page. Sign in to Google in the window that opens; this app never sees your password."
+        switch self {
+        case .signInToGemini:
+            "The Gemini app shows its limits only on its own web page. Sign in to Google in the window that opens; this app never sees your password."
+        case .signInToAntigravity:
+            "Antigravity's tool is signed out. Sign in to it in the Terminal window that opens, then refresh; this app never sees your password."
+        }
     }
 }

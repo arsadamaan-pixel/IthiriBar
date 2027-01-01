@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import Network
 import Observation
@@ -88,6 +88,11 @@ final class AgentsModel {
     func perform(_ action: AccountAction) {
         switch action {
         case .signInToGemini: gemini.signIn()
+        case .signInToAntigravity:
+            guard let tool = CommandLineTool(named: "agy"),
+                  let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { return }
+            // Terminal runs a program that it is asked to open: no permission to control it is needed.
+            NSWorkspace.shared.open([tool.url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
         }
     }
 
@@ -128,7 +133,7 @@ final class AgentsModel {
             record.schedule.recordSuccess()
         case .failure(let problem):
             record.problem = problem.description
-            record.action = problem.action
+            record.action = problem.action(for: agent)
             if problem == .rateLimited { record.schedule.recordRefusal(now: now) }
             Log.app.notice("\(agent.rawValue, privacy: .public) account: \(problem.description, privacy: .public)")
         }

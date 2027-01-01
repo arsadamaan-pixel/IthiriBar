@@ -121,7 +121,7 @@ enum Render {
         var signedOut = Snapshot.sample
         signedOut.limits.removeAll { $0.agent == .geminiApp || $0.agent == .antigravity }
         signedOut.accounts[.geminiApp] = AccountStatus(problem: "Signed out", action: .signInToGemini)
-        signedOut.accounts[.antigravity] = AccountStatus(problem: "agy did not answer")
+        signedOut.accounts[.antigravity] = AccountStatus(problem: "sign in again", action: .signInToAntigravity)
         signedOut.conversations = []
 
         func limit(_ agent: Agent, _ title: String, _ used: Double, _ hours: Double?) -> UsageLimit {
