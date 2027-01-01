@@ -58,9 +58,6 @@ enum Render {
                                 right: .init(name: "7d", value: "\u{2013}", detail: "no figure", color: .white, line: .pieces([.white.withAlphaComponent(0.2)])))),
             ("sign-session", .session(sessions[0], among: sessions)),
             ("sign-waits", .session(sessions[1], among: sessions)),
-            ("sign-meeting", .init(agent: nil, left: .init(name: "", value: "Meeting", detail: "14:30", color: .white, line: .pieces([Palette.nsColor(.geminiApp)])),
-                                   right: .init(name: "", value: "in 4 min", detail: "", color: Palette.nsColor(.warm, dark: true),
-                                                line: .meter(percent: 60, elapsed: nil, color: Palette.nsColor(.warm, dark: true))))),
         ]
         for (name, content) in signs {
             // 24 is the menu bar of a display without a notch.
@@ -74,6 +71,10 @@ enum Render {
                                    detail: "Build the live session reader", symbol: "checkmark.circle.fill", color: Palette.color(.calm, .dark)) {}
         save(NotchMessageView(message: message, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
              to: folder.appending(path: "notch-message.png"))
+        let meeting = NotchMessage(icon: AnyView(Image(systemName: "calendar").font(.system(size: 16)).foregroundStyle(Palette.color(.warm, .dark))),
+                                   title: "Meeting in 5 min", detail: "Design review", symbol: "bell.fill", color: Palette.color(.warm, .dark)) {}
+        save(NotchMessageView(message: meeting, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
+             to: folder.appending(path: "notch-meeting-message.png"))
         save(AppIcon(), .dark, to: folder.appending(path: "icon.png"))
         let turns = VStack(alignment: .leading, spacing: 8) {
             ForEach([false, true], id: \.self) { showsName in

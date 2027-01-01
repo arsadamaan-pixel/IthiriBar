@@ -19,7 +19,9 @@ final class NotchCoordinator {
     @ObservationIgnored private let model: AgentsModel
     @ObservationIgnored private let notifier: Notifier
     @ObservationIgnored private var turns = TurnWatch()
+    @ObservationIgnored private var meetings = MeetingWatch()
     @ObservationIgnored private var turn = 0
+    @ObservationIgnored private var needsSessions = false
     @ObservationIgnored private var loop: Task<Void, Never>?
 
     /// Between two looks at the sessions while no panel is open, and between two agents on the sign.
@@ -73,12 +75,15 @@ final class NotchCoordinator {
         if !wished.enabled || !wished.tools.contains(.monitor) { monitor.restore() }
         home.addresses = wished.enabled ? wished.addresses : []
         home.announces = wished.homeMessages
-        let needsLoop = wished.messages || (wished.enabled && wished.sign)
+        // "Needs you" is said as a notification without the notch panel.
+        needsSessions = wished.messages || (wished.enabled && wished.sign)
+        let needsLoop = needsSessions || (wished.enabled && wished.calendar)
         if needsLoop, loop == nil { loop = Task { [weak self] in await self?.watch() } }
+        if !needsSessions { turns = TurnWatch() }
+        if !wished.enabled || !wished.calendar { meetings = MeetingWatch() }
         if !needsLoop {
             loop?.cancel()
             loop = nil
-            turns = TurnWatch()
         }
         showSign()
     }
@@ -116,12 +121,18 @@ final class NotchCoordinator {
     private func watch() async {
         while !Task.isCancelled {
             if !AgentsModel.isDisplayAsleep, !settings.showsSampleData {
-                // An open panel reads them itself, more often.
-                if !model.isPopoverVisible { await model.readSessions(brief: true) }
-                guard !Task.isCancelled else { return }
-                for event in turns.observe(model.snapshot.conversations, now: .now) { say(event) }
-                turn += 1
-                if !panel.isOpen { calendar.tick(now: .now) }
+                if needsSessions {
+                    // An open panel reads them itself, more often.
+                    if !model.isPopoverVisible { await model.readSessions(brief: true) }
+                    guard !Task.isCancelled else { return }
+                    for event in turns.observe(model.snapshot.conversations, now: .now) { say(event) }
+                    turn += 1
+                }
+                if calendar.access == .allowed {
+                    let now = Date()
+                    if !panel.isOpen { calendar.tick(now: now) }
+                    for event in meetings.observe(calendar.shownEvents, now: now) { say(event) }
+                } else { meetings = MeetingWatch() }
                 showSign()
             }
             try? await Task.sleep(for: .seconds(Self.interval))
@@ -145,6 +156,18 @@ final class NotchCoordinator {
         }
     }
 
+    private func say(_ event: MeetingWatch.Event) {
+        let meeting = event.meeting
+        let title = "Meeting in \(event.minutesLeft) min"
+        let detail = meeting.title.isEmpty ? Format.clock(meeting.start, now: .now) : meeting.title
+        let color = Palette.color(.warm, .dark)
+        let said = panel.say(NotchMessage(icon: AnyView(Image(systemName: "calendar").font(.system(size: 16)).foregroundStyle(color)),
+                                          title: title, detail: detail, symbol: "bell.fill", color: color) { [weak self] in
+            self?.panel.open(pinned: true)
+        })
+        if !said { notifier.post(title: title, body: detail, identifier: "meeting-\(meeting.id)") }
+    }
+
     private func homeChanged(_ transition: HomeWatch.Transition, _ status: HomeStatus) {
         let isDown = transition == .wentDown
         let color = isDown ? Palette.color(.hot, .dark) : Palette.color(.calm, .dark)
@@ -160,13 +183,6 @@ final class NotchCoordinator {
     private func showSign() {
         guard settings.notchEnabled, settings.notchShowsSign, !panel.isOpen else { return show(nil) }
         let now = Date()
-        if let next = calendar.agenda.next, calendar.access == .allowed, (0...600).contains(next.start.timeIntervalSince(now)) {
-            let left = next.start.timeIntervalSince(now)
-            return show(.init(agent: nil,
-                              left: .init(name: "", value: "Meeting", detail: Format.clock(next.start, now: now), color: .white, line: .pieces([Palette.nsColor(.geminiApp)])),
-                              right: .init(name: "", value: "in \(max(1, Int((left / 60).rounded(.up)))) min", detail: "", color: Palette.nsColor(.warm, dark: true),
-                                           line: .meter(percent: 100 - left / 6, elapsed: nil, color: Palette.nsColor(.warm, dark: true)))))
-        }
         let turns = WorkingAgents.turns(model.snapshot, order: model.agents)
         guard !turns.isEmpty else { return show(nil) }
         switch turns[turn % turns.count] {

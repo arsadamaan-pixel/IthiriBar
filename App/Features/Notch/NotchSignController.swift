@@ -1,8 +1,8 @@
 import AppKit
 import IthiriBarKit
 
-/// The live sign beside the closed notch: an agent's two limits, a running session, or the
-/// minutes left before a meeting. A window of its own that lets every click through.
+/// The live sign beside the closed notch: an agent's two limits or a running session.
+/// A window of its own that lets every click through.
 final class NotchSignController {
     /// A value over a thin line, with what belongs to it below.
     struct Figure: Equatable {
@@ -21,8 +21,7 @@ final class NotchSignController {
     }
 
     struct Content: Equatable {
-        /// Nil before a meeting.
-        let agent: Agent?
+        let agent: Agent
         let left: Figure
         let right: Figure
     }
@@ -121,7 +120,7 @@ final class SignView: NSView {
 
     /// What a content is about: while that stays, nothing fades and no value starts at 0 again.
     private static func subject(_ content: NotchSignController.Content) -> [String] {
-        [content.agent?.rawValue ?? "", content.left.name, content.right.name, percent(content.left) == nil ? content.left.detail : ""]
+        [content.agent.rawValue, content.left.name, content.right.name, percent(content.left) == nil ? content.left.detail : ""]
     }
 
     private static func percent(_ figure: NotchSignController.Figure) -> Double? {
@@ -135,7 +134,7 @@ final class SignView: NSView {
 
     private func words(_ content: NotchSignController.Content) -> String {
         let figures = [content.left, content.right].map { "\($0.name) \($0.value), \($0.detail)".trimmingCharacters(in: .whitespaces) }
-        return "\(content.agent?.title ?? "Next meeting"). \(figures.joined(separator: ". "))"
+        return "\(content.agent.title). \(figures.joined(separator: ". "))"
     }
 
     private static let grey = NSColor.white.withAlphaComponent(0.64)
@@ -163,7 +162,6 @@ final class SignView: NSView {
         // Words may go a little past the line's end: to the notch, or into the free corner.
         let room = width + (side == 0 ? 3 : 8)
         let shown = shownPercent(figure, side)
-        // A value that counts is the figure itself; a meeting's stays in words.
         let counts = progress < 1 && figure.value.hasSuffix("%")
         let value = Self.text([(counts ? Format.percent(shown ?? 0) : figure.value, valueFont, figure.color)])
         let valueWidth = min(isMeter ? width : room, ceil(value.size().width))
@@ -210,13 +208,13 @@ final class SignView: NSView {
     }
 
     /// Tinted once each: doing it again for every step of a run took most of its time.
-    private static var logos: [Agent?: NSImage] = [:]
+    private static var logos: [Agent: NSImage] = [:]
 
-    /// The agent's mark in its colour, or a calendar for a meeting.
-    private static func logo(of agent: Agent?) -> NSImage? {
+    /// The agent's mark in its colour.
+    private static func logo(of agent: Agent) -> NSImage? {
         if let logo = logos[agent] { return logo }
-        guard let image = agent.map(AgentGlyph.image) ?? NSImage(systemSymbolName: "calendar", accessibilityDescription: nil) else { return nil }
-        let color = Palette.nsColor(agent ?? .geminiApp), scale = 14 / max(image.size.width, image.size.height)
+        guard let image = AgentGlyph.image(of: agent) else { return nil }
+        let color = Palette.nsColor(agent), scale = 14 / max(image.size.width, image.size.height)
         let size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
         let logo = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { rect in
             image.draw(in: NSRect(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2, width: size.width, height: size.height))

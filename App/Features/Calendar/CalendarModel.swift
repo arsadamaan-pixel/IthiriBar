@@ -30,6 +30,7 @@ final class CalendarModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var reading = false
     @ObservationIgnored private var pending = false
+    var shownEvents: [AgendaEvent] { events.filter { !hidden.contains($0.calendarID) } }
 
     private func enable() {
         generation += 1
@@ -107,7 +108,7 @@ final class CalendarModel {
     }
 
     func tick(now: Date) {
-        agenda = Agenda(events: events.filter { !hidden.contains($0.calendarID) }, now: now, calendar: .current)
+        agenda = Agenda(events: shownEvents, now: now, calendar: .current)
     }
     func color(of calendarID: String) -> CGColor? { calendars.first { $0.id == calendarID }?.color }
     static func openAccounts() { if let url = URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension") { NSWorkspace.shared.open(url) } }
