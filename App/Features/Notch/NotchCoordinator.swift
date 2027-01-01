@@ -8,6 +8,7 @@ import IthiriBarKit
 final class NotchCoordinator {
     @ObservationIgnored let panel = NotchPanelController()
     @ObservationIgnored private var signs: [NotchSignController] = []
+    @ObservationIgnored private let strip = NotchStrip()
     let calendar = CalendarModel()
     let tailscale = TailscaleTool()
     let home = HomeModel()
@@ -31,6 +32,11 @@ final class NotchCoordinator {
         self.settings = settings
         self.model = model
         self.notifier = notifier
+        panel.onSpaceChanged = { [weak self] in
+            // The colour of the app before.
+            self?.strip.show(at: nil)
+            self?.showSign()
+        }
         home.onTransition = { [weak self] in self?.homeChanged($0, $1) }
     }
 
@@ -60,7 +66,7 @@ final class NotchCoordinator {
     private func observe() {
         let wished = withObservationTracking {
             (enabled: settings.notchEnabled, draws: settings.hidesMenuBarItem, pointer: settings.notchOpensByPointer, sign: settings.notchShowsSign,
-             signInFullScreen: settings.notchSignInFullScreen,
+             signInFullScreen: settings.notchSignInFullScreen, takesColor: settings.notchTakesAppColor,
              messages: settings.notchTellsFinished || settings.notchTellsWaiting, calendar: settings.calendarEnabled,
              hidden: settings.hiddenCalendars, tools: settings.tools, addresses: settings.homeAddresses, homeMessages: settings.homeMessages)
         } onChange: { [weak self] in
@@ -207,6 +213,7 @@ final class NotchCoordinator {
         let isRunning = WorkingAgents.isRunning(model.snapshot, order: model.agents)
         let places = content == nil ? [] : panel.signPlaces.filter { isRunning || !$0.isFullScreen }
         while signs.count < places.count { signs.append(NotchSignController()) }
+        strip.show(at: settings.notchTakesAppColor ? places.compactMap(\.strip).first : nil)
         // The user's own switch for movement, as for the logo and the Live line.
         let runs = UserDefaults.standard.object(forKey: OrbitStyle.animatesKey) as? Bool ?? true
         for (index, sign) in signs.enumerated() {

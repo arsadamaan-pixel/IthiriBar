@@ -29,8 +29,11 @@ struct NotchSettings: View {
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
             Toggle("Also in full screen", isOn: $settings.notchSignInFullScreen).disabled(!settings.notchEnabled || !settings.notchShowsSign)
+            Toggle("Take the app's colour beside the notch in full screen", isOn: $settings.notchTakesAppColor)
+                .disabled(!settings.notchEnabled || !settings.notchShowsSign || !settings.notchSignInFullScreen)
+                .onChange(of: settings.notchTakesAppColor) { if settings.notchTakesAppColor { NotchStrip.ask() } }
         } footer: {
-            Footnote("The 5-hour limit on the left and the weekly limit on the right, each with its reset. While agents work, their limits and each running session take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it. In full screen the sign has no black behind it and is there only while an agent works or waits for you. macOS itself keeps the strip beside a real notch black. On a display without a notch a click at the very top edge, in the middle, opens the panel. The eye at the top of the panel turns the notch off and on: off, nothing is seen there until a message comes, and a click in its place still opens the panel.")
+            Footnote("The 5-hour limit on the left and the weekly limit on the right, each with its reset. While agents work, their limits and each running session take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it. In full screen the sign has no black behind it and is there only while an agent works or waits for you. macOS itself keeps the strip beside a real notch black; with the third switch it takes the colour of the app below while the sign is there. That needs the Screen Recording permission: only the line of the screen just below the strip is read, and nothing is kept. On a display without a notch a click at the very top edge, in the middle, opens the panel. The eye at the top of the panel turns the notch off and on: off, nothing is seen there until a message comes, and a click in its place still opens the panel.")
         }
         Section {
             Toggle("Claude or Codex is done", isOn: $settings.notchTellsFinished)

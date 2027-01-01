@@ -1,0 +1,86 @@
+import AppKit
+import IthiriBarKit
+import ScreenCaptureKit
+
+/// The strip beside a real notch, which macOS keeps black in full screen, in the colour that the app
+/// in front has at its top edge. Needs the Screen Recording permission; without it the strip stays black.
+final class NotchStrip {
+    private var window: NSWindow?
+    private var reading: Task<Void, Never>?
+    private var pointer: Any?
+
+    static var isAllowed: Bool { CGPreflightScreenCaptureAccess() }
+    /// macOS asks the user once; later it only answers.
+    static func ask() { CGRequestScreenCaptureAccess() }
+
+    /// Reads the colour anew each time, and takes the strip away without a frame.
+    func show(at frame: CGRect?) {
+        guard let frame, Self.isAllowed else {
+            reading?.cancel()
+            reading = nil
+            window?.orderOut(nil)
+            window = nil
+            pointer.map(NSEvent.removeMonitor)
+            pointer = nil
+            return
+        }
+        guard reading == nil else { return }
+        reading = Task { [weak self] in
+            let colors = await Self.colors(below: frame)
+            guard !Task.isCancelled, let self else { return }
+            self.reading = nil
+            if let colors { self.paint(colors, at: frame) }
+        }
+    }
+
+    private func paint(_ colors: [CGColor], at frame: CGRect) {
+        if window == nil {
+            let window = StripWindow(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            // Over the black, under the words of a menu bar that comes down.
+            window.level = .mainMenu
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.isReleasedWhenClosed = false
+            window.setAccessibilityElement(false)
+            let view = NSView()
+            view.wantsLayer = true
+            for index in colors.indices {
+                let half = CALayer()
+                half.frame = CGRect(x: CGFloat(index) * frame.width / 2, y: 0, width: frame.width / 2, height: frame.height)
+                view.layer?.addSublayer(half)
+            }
+            window.contentView = view
+            self.window = window
+            // Those words are white: they need the black while the pointer has called them.
+            pointer = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in Task { @MainActor in self?.giveWay() } }
+        }
+        for (half, color) in zip(window?.contentView?.layer?.sublayers ?? [], colors) where half.backgroundColor != color { half.backgroundColor = color }
+        window?.setFrame(frame, display: false)
+        giveWay()
+        window?.orderFrontRegardless()
+    }
+
+    private func giveWay() {
+        guard let window else { return }
+        let y = NSEvent.mouseLocation.y
+        if y >= window.frame.maxY - 2 { window.alphaValue = 0 } else if y < window.frame.minY { window.alphaValue = 1 }
+    }
+
+    /// The most frequent colour of each half just below `frame`: Split View may have two apps there.
+    private static func colors(below frame: CGRect) async -> [CGColor]? {
+        // Screen capture counts from the top left. Some points lower: a window's very edge is lighter than the rest.
+        let top = NSScreen.screens[0].frame.maxY - frame.minY + 4
+        guard let image = try? await SCScreenshotManager.captureImage(in: CGRect(x: frame.minX, y: top, width: frame.width, height: 1)) else { return nil }
+        let pixels = NSBitmapImageRep(cgImage: image)
+        return (0..<2).compactMap { half in
+            let found = (0..<48).compactMap { pixels.colorAt(x: (half * 48 + $0) * image.width / 96, y: 0) }
+            return Dictionary(grouping: found) { $0 }.max { $0.value.count < $1.value.count }?.key.cgColor
+        }
+    }
+}
+
+/// macOS keeps windows out of the menu bar; this one belongs there.
+private final class StripWindow: NSPanel {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}

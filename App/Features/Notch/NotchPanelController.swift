@@ -50,6 +50,8 @@ final class NotchPanelController {
     var onOpened: (() -> Void)?
     var onClosed: (() -> Void)?
     var onNotchChanged: (() -> Void)?
+    /// Another app may be in front, also where the notch stays the same.
+    var onSpaceChanged: (() -> Void)?
 
     private(set) var isOpen = false
     private struct Place {
@@ -71,10 +73,13 @@ final class NotchPanelController {
     private var active = 0
     private var place: Place? { places.indices.contains(active) ? places[active] : nil }
     var notches: [CGRect] { places.map(\.notch) }
-    var signPlaces: [(notch: CGRect, isFullScreen: Bool)] {
+    /// `strip` is what macOS keeps black in full screen beside a real notch: a point more than the notch.
+    var signPlaces: [(notch: CGRect, isFullScreen: Bool, strip: CGRect?)] {
         places.compactMap { place in
             if place.isFullScreen && !showsSignInFullScreen { return nil }
-            return (place.notch, place.isFullScreen)
+            let screen = place.screen.frame, height = place.notch.height + 1
+            let strip = CGRect(x: screen.minX, y: screen.maxY - height, width: screen.width, height: height)
+            return (place.notch, place.isFullScreen, place.isFullScreen && !place.isDrawn ? strip : nil)
         }
     }
     var notch: CGRect? { place?.notch }
@@ -107,9 +112,11 @@ final class NotchPanelController {
                 // It is on every Space, and would cover the new one.
                 if self?.isOpen == true { self?.shut(animated: false) }
                 self?.refreshFullScreen()
+                self?.onSpaceChanged?()
                 // Windows finish moving after the space-change notification.
                 try? await Task.sleep(for: .seconds(1))
                 self?.refreshFullScreen()
+                self?.onNotchChanged?()
             }
         }
     }

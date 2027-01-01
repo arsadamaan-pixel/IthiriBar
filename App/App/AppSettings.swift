@@ -31,6 +31,7 @@ final class AppSettings {
         static let notchPointer = "notchOpensByPointer"
         static let notchSign = "notchShowsSign"
         static let notchSignInFullScreen = "notchSignInFullScreen"
+        static let notchTakesAppColor = "notchTakesAppColor"
         static let notchAddresses = "notchShowsAddresses"
         static let tellsFinished = "notchTellsFinished"
         static let tellsWaiting = "notchTellsWaiting"
@@ -264,6 +265,8 @@ final class AppSettings {
     var notchShowsSign: Bool { didSet { defaults.set(notchShowsSign, forKey: Keys.notchSign) } }
     /// A clear, small sign on a drawn notch while another app fills the display.
     var notchSignInFullScreen: Bool { didSet { defaults.set(notchSignInFullScreen, forKey: Keys.notchSignInFullScreen) } }
+    /// Needs the Screen Recording permission, so it is off at first.
+    var notchTakesAppColor: Bool { didSet { defaults.set(notchTakesAppColor, forKey: Keys.notchTakesAppColor) } }
     var notchShowsAddresses: Bool { didSet { defaults.set(notchShowsAddresses, forKey: Keys.notchAddresses) } }
     var notchTellsFinished: Bool { didSet { defaults.set(notchTellsFinished, forKey: Keys.tellsFinished) } }
     var notchTellsWaiting: Bool { didSet { defaults.set(notchTellsWaiting, forKey: Keys.tellsWaiting) } }
@@ -379,6 +382,7 @@ final class AppSettings {
         notchOpensByPointer = defaults.object(forKey: Keys.notchPointer) as? Bool ?? false
         notchShowsSign = defaults.bool(forKey: Keys.notchSign)
         notchSignInFullScreen = defaults.object(forKey: Keys.notchSignInFullScreen) as? Bool ?? true
+        notchTakesAppColor = defaults.bool(forKey: Keys.notchTakesAppColor)
         notchShowsAddresses = defaults.object(forKey: Keys.notchAddresses) as? Bool ?? true
         notchTellsFinished = defaults.object(forKey: Keys.tellsFinished) as? Bool ?? true
         notchTellsWaiting = defaults.object(forKey: Keys.tellsWaiting) as? Bool ?? true
