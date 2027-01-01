@@ -87,7 +87,8 @@ final class NotchStrip {
     /// As a pixel of the picture itself, which keeps the display's colours exactly.
     private static func colors(below frame: CGRect) async -> [CGImage]? {
         // Screen capture counts from the top left.
-        let top = NSScreen.screens[0].frame.maxY - frame.minY + 1
+        guard let screen = NSScreen.screens.first else { return nil }
+        let top = screen.frame.maxY - frame.minY + 1
         let line = CGRect(x: frame.minX, y: top, width: frame.width, height: 1)
         // Not its async form: that crashes where no display is any more, for which macOS gives neither a picture nor an error.
         let image = await withCheckedContinuation { done in

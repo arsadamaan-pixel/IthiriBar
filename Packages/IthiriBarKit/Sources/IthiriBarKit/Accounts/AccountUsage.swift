@@ -68,7 +68,7 @@ public enum AccountUsage {
     /// Whether the internet really answers. Without it `claude` repeats its last figure as if it
     /// were new. Any answer will do, an error page too.
     static func claudeOnline(session: URLSession = .shared) async -> Bool {
-        guard let page = Agent.claude.statusPage else { return false }
+        guard let page = URL(string: "https://api.anthropic.com") else { return false }
         var request = URLRequest(url: page)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 8

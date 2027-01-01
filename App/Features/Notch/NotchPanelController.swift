@@ -158,7 +158,8 @@ final class NotchPanelController {
 
     /// The ordinary windows in AppKit's coordinates; the window server counts from the top left.
     private func ordinaryWindows() -> [CGRect] {
-        let top = NSScreen.screens[0].frame.maxY
+        guard let screen = NSScreen.screens.first else { return [] }
+        let top = screen.frame.maxY
         return (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { info in
             guard (info[kCGWindowLayer as String] as? Int) == 0,
                   let bounds = info[kCGWindowBounds as String] as? [String: NSNumber],

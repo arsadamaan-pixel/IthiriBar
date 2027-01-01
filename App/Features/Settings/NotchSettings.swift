@@ -22,9 +22,10 @@ struct NotchSettings: View {
         }
         Section {
             Toggle("Hide the menu bar item while the notch panel is available", isOn: $settings.hidesMenuBarItem).disabled(!settings.notchEnabled)
+                .onChange(of: settings.hidesMenuBarItem) { if settings.hidesMenuBarItem && !hasNotch { settings.notchShowsSign = true } }
             Toggle("Show this Mac's addresses", isOn: $settings.notchShowsAddresses).disabled(!settings.notchEnabled)
         } footer: {
-            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. While \"Keep awake\" keeps the Mac awake, only its tile in the panel tells so.")
+            Footnote("On a display without a notch IthiriBar then draws one in the middle of the menu bar. The live sign turns on too; you can turn it off afterwards. While \"Keep awake\" keeps the Mac awake, only its tile in the panel tells so.")
         }
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)

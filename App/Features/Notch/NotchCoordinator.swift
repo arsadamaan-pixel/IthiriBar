@@ -161,7 +161,7 @@ final class NotchCoordinator {
             let said = panel.say(NotchMessage(icon: icon, title: "\(name) needs you", detail: session.name, symbol: "hand.raised.fill",
                                               color: Palette.color(.warm, .dark)) { SessionWindow.open(session) })
             // An answer is waited for: without a notch it is still said.
-            if !said { notifier.post(title: "\(name) needs you", body: session.name, identifier: "needs-\(session.id)") }
+            if !said { notifier.post(title: "\(name) needs you", body: "A session waits for your answer.", identifier: "needs-\(session.id)") }
         }
     }
 
@@ -178,7 +178,7 @@ final class NotchCoordinator {
                                           button: meeting.link.map { link in ("Join", { NSWorkspace.shared.open(link) }) }) { [weak self] in
             self?.panel.open(pinned: true)
         })
-        if !said { notifier.post(title: title, body: detail, identifier: "meeting-\(meeting.id)") }
+        if !said { notifier.post(title: title, body: waiting ?? "Open IthiriBar to see it.", identifier: "meeting-\(meeting.id)") }
     }
 
     private func homeChanged(_ transition: HomeWatch.Transition, _ status: HomeStatus) {
@@ -188,7 +188,7 @@ final class NotchCoordinator {
         let said = panel.say(NotchMessage(icon: AnyView(Image(systemName: "house.fill").font(.system(size: 14)).foregroundStyle(color)), title: title,
                                           detail: status.cause ?? "", symbol: isDown ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
                                           color: color) { [weak self] in self?.panel.open(pinned: true) })
-        if !said { notifier.post(title: title, body: status.cause ?? "", identifier: "home") }
+        if !said { notifier.post(title: title, body: "Open IthiriBar for the details.", identifier: "home") }
     }
 
     // MARK: Live sign

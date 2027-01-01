@@ -103,7 +103,10 @@ If a provider read fails, Try again retries just that provider unless it asked y
 - Session files are read, never changed. Their text is not logged or stored.
 - The calendar is read only after you turn it on and macOS has asked you. Events are not stored or sent.
 - The history holds only the limit, the day and the percentage. It stays on your Mac, and "Clear history" deletes it.
-- Your home server is asked only after you enter its address, and only for its state; nothing is changed there.
+- The optional colour beside the notch needs Screen Recording permission. While the sign is shown in full screen, it reads one line of the screen just below the strip; nothing is kept or sent.
+- Settings, including your home server's address, and the last limits read are saved only on this Mac.
+- Notifications never contain session text or a meeting title. Clicking one of this Mac's or Tailscale's addresses copies it to the clipboard.
+- IthiriBar asks the public status pages of Claude and OpenAI (you can turn this off), `api.anthropic.com` to see whether the internet answers, Google's Gemini page after you sign in, and your own home server after you enter its address. It only reads the home server's state; nothing is changed there. The providers' own tools speak to their providers.
 
 ## Known limits
 
