@@ -1,5 +1,4 @@
 import AppKit
-import IthiriBarKit
 import ScreenCaptureKit
 
 /// The strip beside a real notch, which macOS keeps black in full screen, in the colour that the app
@@ -30,12 +29,16 @@ final class NotchStrip {
             show(at: nil)
             self.frame = frame
         }
-        guard reading == nil else { return }
+        // Not every move of the pointer is heard.
+        giveWay()
+        // A title bar that came down with the menu bar would give its own colour.
+        guard reading == nil, window?.alphaValue != 0 else { return }
         reading = Task { [weak self] in
             let colors = await Self.colors(below: frame)
             guard !Task.isCancelled, let self else { return }
             self.reading = nil
-            if let colors { self.paint(colors, at: frame) }
+            guard let colors, colors.count == 2 else { self.show(at: nil); return }
+            self.paint(colors, at: frame)
         }
     }
 
@@ -75,6 +78,8 @@ final class NotchStrip {
             window.alphaValue = 1
         } else if point.y >= window.frame.maxY - 2 {
             window.alphaValue = 0
+            reading?.cancel()
+            reading = nil
         }
     }
 
@@ -83,7 +88,12 @@ final class NotchStrip {
     private static func colors(below frame: CGRect) async -> [CGImage]? {
         // Screen capture counts from the top left.
         let top = NSScreen.screens[0].frame.maxY - frame.minY + 1
-        guard let image = try? await SCScreenshotManager.captureImage(in: CGRect(x: frame.minX, y: top, width: frame.width, height: 1)) else { return nil }
+        let line = CGRect(x: frame.minX, y: top, width: frame.width, height: 1)
+        // Not its async form: that crashes where no display is any more, for which macOS gives neither a picture nor an error.
+        let image = await withCheckedContinuation { done in
+            SCScreenshotManager.captureImage(in: line) { @Sendable image, _ in done.resume(returning: image) }
+        }
+        guard let image else { return nil }
         let pixels = NSBitmapImageRep(cgImage: image)
         return (0..<2).compactMap { half in
             let places = (0..<48).map { (half * 48 + $0) * image.width / 96 }

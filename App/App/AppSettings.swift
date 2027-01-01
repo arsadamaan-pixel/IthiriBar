@@ -263,7 +263,7 @@ final class AppSettings {
     var notchOpensByPointer: Bool { didSet { defaults.set(notchOpensByPointer, forKey: Keys.notchPointer) } }
     /// The agent at work and its limits beside the closed notch.
     var notchShowsSign: Bool { didSet { defaults.set(notchShowsSign, forKey: Keys.notchSign) } }
-    /// A clear, small sign on a drawn notch while another app fills the display.
+    /// The full-size sign without a background at a real or drawn notch in full screen.
     var notchSignInFullScreen: Bool { didSet { defaults.set(notchSignInFullScreen, forKey: Keys.notchSignInFullScreen) } }
     /// Needs the Screen Recording permission, so it is off at first.
     var notchTakesAppColor: Bool { didSet { defaults.set(notchTakesAppColor, forKey: Keys.notchTakesAppColor) } }
