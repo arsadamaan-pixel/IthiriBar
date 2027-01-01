@@ -37,11 +37,11 @@ final class NotchPanelController {
     /// Whether a notch is drawn on each display that has none.
     var drawsMissingNotch = false { didSet { if drawsMissingNotch != oldValue { placeAll() } } }
     var opensByPointer = false
-    /// Else nothing stands there while closed, and only the shortcut opens the panel.
+    /// Without the sign a missing notch is not drawn either; its place still takes the click.
+    var showsSign = true { didSet { if showsSign != oldValue { updateClosedPlaces() } } }
     var showsSignInFullScreen = true {
         didSet {
             guard showsSignInFullScreen != oldValue else { return }
-            updateClosedPlaces()
             onNotchChanged?()
         }
     }
@@ -184,8 +184,7 @@ final class NotchPanelController {
     private func applyClosedPlace(_ index: Int) {
         let place = places[index]
         guard let panel = place.panel else { return }
-        (panel.contentView as? NotchPointerView)?.drawsNotch = place.isDrawn && !place.isOverApp
-        if place.isOverApp && !showsSignInFullScreen { panel.orderOut(nil); return }
+        (panel.contentView as? NotchPointerView)?.drawsNotch = showsSign && place.isDrawn && !place.isOverApp
         panel.setFrame(place.isOverApp ? NotchGeometry.fullScreenEdge(notch: place.notch) : place.notch, display: true)
         panel.orderFrontRegardless()
     }

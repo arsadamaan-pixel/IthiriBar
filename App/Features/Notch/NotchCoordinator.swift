@@ -67,7 +67,8 @@ final class NotchCoordinator {
             Task { @MainActor in self?.observe() }
         }
         panel.opensByPointer = wished.pointer
-        panel.showsSignInFullScreen = wished.sign && wished.signInFullScreen
+        panel.showsSign = wished.sign
+        panel.showsSignInFullScreen = wished.signInFullScreen
         // Without the menu bar item the notch is the only way in, so each display has one.
         panel.drawsMissingNotch = wished.draws
         panel.isEnabled = wished.enabled
@@ -287,6 +288,8 @@ struct NotchPage: View {
     private var extras: NotchExtras {
         var extras = NotchExtras(addresses: notch.addresses)
         extras.showsAddresses = settings.notchShowsAddresses
+        extras.showsSign = settings.notchShowsSign
+        extras.onSignToggled = { settings.notchShowsSign.toggle() }
         if notch.calendar.access == .allowed {
             let choices = notch.calendar.calendars
             extras.agenda = notch.calendar.agenda

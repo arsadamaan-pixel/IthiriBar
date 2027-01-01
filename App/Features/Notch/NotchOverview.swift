@@ -113,6 +113,8 @@ struct NotchOverview: View {
                 OrbitButton(symbol: "arrow.clockwise", label: "Read the limits again", ink: Self.ink,
                             isWorking: context.isRefreshing, action: context.onRefresh)
                     .keyboardShortcut("r", modifiers: .command)
+                OrbitButton(symbol: extras.showsSign ? "eye" : "eye.slash", label: extras.showsSign ? "Turn the notch off" : "Turn the notch on",
+                            ink: Self.ink, action: extras.onSignToggled)
                 OrbitButton(symbol: "gearshape", label: "Settings", ink: Self.ink, action: context.onSettings)
                     .keyboardShortcut(",", modifiers: .command)
                 OrbitButton(symbol: "power", label: "Quit IthiriBar", ink: Self.ink, action: context.onQuit)
@@ -156,6 +158,9 @@ struct NotchOverview: View {
 struct NotchExtras {
     var addresses = MacAddresses.choose(from: [], preferred: [])
     var showsAddresses = true
+    /// Whether the closed notch shows its live figures.
+    var showsSign = true
+    var onSignToggled: () -> Void = {}
     var agenda: Agenda?
     var calendarNeedsPermission = false
     var onCalendarSetUp: () -> Void = {}

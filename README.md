@@ -40,7 +40,7 @@
 
 ## At the notch
 
-Click the notch to open the panel with everything on one page; pointer opening is optional in Settings. The menu bar item stays, also on Macs without a notch. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in. In full screen the app draws nothing black (macOS itself keeps the strip beside a real notch black): the sign's figures stand there alone, and only while an agent works or waits for you. On a display without a notch a click at the very top edge, in the middle, opens the panel. With "Also in full screen" off, nothing stands there.
+Click the notch to open the panel with everything on one page; pointer opening is optional in Settings. The menu bar item stays, also on Macs without a notch. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in. In full screen the app draws nothing black (macOS itself keeps the strip beside a real notch black): the sign's figures stand there alone, and only while an agent works or waits for you. On a display without a notch a click at the very top edge, in the middle, opens the panel. The eye at the top of the panel turns the notch off: then nothing is seen there but messages, and a click in its place still opens the panel.
 
 - **Messages** for a few seconds when Claude Code or Codex has finished, or when Claude Code waits for your answer.
 - **Live sign** (off at first): the 5-hour and weekly limits beside the closed notch, taking turns with your running sessions. The line is what you have used, the white dot how much of the time is over: a line that is past its dot means you are using it fast. It can cover long menus.
