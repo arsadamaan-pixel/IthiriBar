@@ -21,9 +21,17 @@ import Testing
 
     @Test func fullScreenIncludesSplitViewButNotOrdinaryWindows() {
         let screen = CGRect(x: 100, y: 50, width: 1000, height: 700)
-        #expect(NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 600, y: 50, width: 500, height: 700)]))
-        #expect(!NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 100, y: 51, width: 1000, height: 699)]))
-        #expect(!NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 90, y: 50, width: 1010, height: 700)]))
+        #expect(NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 750, windows: [CGRect(x: 600, y: 50, width: 500, height: 700)]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 750, windows: [CGRect(x: 100, y: 51, width: 1000, height: 699)]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 750, windows: [CGRect(x: 90, y: 50, width: 1010, height: 700)]))
+    }
+
+    @Test func fullScreenBesideARealNotchEndsBelowIt() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        #expect(NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [CGRect(x: 0, y: 0, width: 1512, height: 949)]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [CGRect(x: 0, y: 0, width: 1512, height: 948)]))
+        // The title bar that macOS keeps ready beside it.
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [CGRect(x: 0, y: 917, width: 1512, height: 32)]))
     }
 
     @Test func fullScreenTakesClicksOnlyAtTheEdge() {

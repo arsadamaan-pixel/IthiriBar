@@ -57,9 +57,14 @@ final class NotchPanelController {
         /// In screen coordinates.
         let notch: CGRect
         let isDrawn: Bool
-        /// Only ever true where the notch is drawn: nothing lies under a real one.
         var isFullScreen = false
         var panel: NotchWindow?
+        /// The app in front lies under this place; nothing ever lies under a real notch.
+        var isOverApp: Bool { isDrawn && isFullScreen }
+
+        mutating func lookForFullScreen(_ windows: [CGRect]) {
+            isFullScreen = NotchGeometry.isFullScreen(screen: screen.frame, ordinaryTop: isDrawn ? screen.frame.maxY : screen.visibleFrame.maxY, windows: windows)
+        }
     }
     private var places: [Place] = []
     /// The place that is open, or was last.
@@ -121,10 +126,8 @@ final class NotchPanelController {
             guard drawsMissingNotch else { return nil }
             return Place(screen: screen, notch: NotchGeometry.drawnNotch(screen: screen.frame, visible: screen.visibleFrame), isDrawn: true)
         } : []
-        let windows = found.contains { $0.isDrawn } ? ordinaryWindows() : []
-        for index in found.indices where found[index].isDrawn {
-            found[index].isFullScreen = NotchGeometry.isFullScreen(screen: found[index].screen.frame, windows: windows)
-        }
+        let windows = found.isEmpty ? [] : ordinaryWindows()
+        for index in found.indices { found[index].lookForFullScreen(windows) }
         guard found.map(\.notch) != notches || found.map(\.screen.frame) != places.map(\.screen.frame) else {
             updateFullScreen(from: found)
             return
@@ -159,19 +162,17 @@ final class NotchPanelController {
     }
 
     private func refreshFullScreen() {
-        guard places.contains(where: \.isDrawn) else { return }
+        guard !places.isEmpty else { return }
         let windows = ordinaryWindows()
         var found = places
-        for index in found.indices where found[index].isDrawn {
-            found[index].isFullScreen = NotchGeometry.isFullScreen(screen: found[index].screen.frame, windows: windows)
-        }
+        for index in found.indices { found[index].lookForFullScreen(windows) }
         updateFullScreen(from: found)
     }
 
     private func updateFullScreen(from found: [Place]) {
         guard places.map(\.isFullScreen) != found.map(\.isFullScreen) else { return }
         for index in places.indices { places[index].isFullScreen = found[index].isFullScreen }
-        if place?.isFullScreen == true { pointerWait?.cancel() }
+        if place?.isOverApp == true { pointerWait?.cancel() }
         updateClosedPlaces()
         onNotchChanged?()
     }
@@ -183,9 +184,9 @@ final class NotchPanelController {
     private func applyClosedPlace(_ index: Int) {
         let place = places[index]
         guard let panel = place.panel else { return }
-        (panel.contentView as? NotchPointerView)?.drawsNotch = place.isDrawn && !place.isFullScreen
-        if place.isFullScreen && !showsSignInFullScreen { panel.orderOut(nil); return }
-        panel.setFrame(place.isFullScreen ? NotchGeometry.fullScreenEdge(notch: place.notch) : place.notch, display: true)
+        (panel.contentView as? NotchPointerView)?.drawsNotch = place.isDrawn && !place.isOverApp
+        if place.isOverApp && !showsSignInFullScreen { panel.orderOut(nil); return }
+        panel.setFrame(place.isOverApp ? NotchGeometry.fullScreenEdge(notch: place.notch) : place.notch, display: true)
         panel.orderFrontRegardless()
     }
 
@@ -232,7 +233,7 @@ final class NotchPanelController {
         if isInside, !isPinned, !isShowingMessage { goToPointer() }
         // The shrinking window says "left" too while the pointer rests on the notch.
         if !isOverNotch { waitsForPointerToLeave = false }
-        guard opensByPointer, place?.isFullScreen != true, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
+        guard opensByPointer, place?.isOverApp != true, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
         pointerWait = Task { [weak self] in
             try? await Task.sleep(for: isInside ? Self.restBeforeOpening : Self.restBeforeClosing)
             guard !Task.isCancelled, let self, let panel = self.panel else { return }
