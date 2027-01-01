@@ -26,10 +26,9 @@ import Testing
         #expect(!NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 90, y: 50, width: 1010, height: 700)]))
     }
 
-    @Test func glassLogoTakesOnlyTheLeftOfTheSign() {
+    @Test func fullScreenTakesClicksOnlyAtTheEdge() {
         let notch = CGRect(x: 500, y: 950, width: 185, height: 30)
-        #expect(NotchGeometry.glassSign(notch: notch) == CGRect(x: 531, y: 964, width: 124, height: 16))
-        #expect(NotchGeometry.glassLogo(notch: notch) == CGRect(x: 531, y: 964, width: 20, height: 16))
+        #expect(NotchGeometry.fullScreenEdge(notch: notch) == CGRect(x: 500, y: 974, width: 185, height: 6))
     }
 
     @Test func panelHangsFromTheTopInTheMiddle() {
@@ -53,6 +52,8 @@ import Testing
             == [.limits(.claude), .session(b), .session(c), .limits(.codex), .session(a)])
         // Nothing runs: one agent's limits stay.
         #expect(WorkingAgents.turns(Snapshot(conversations: [d]), order: [.claude, .antigravity]) == [.limits(.antigravity)])
+        #expect(!WorkingAgents.isRunning(Snapshot(conversations: [d]), order: [.claude, .antigravity]))
+        #expect(WorkingAgents.isRunning(Snapshot(conversations: [a, b, c, d]), order: [.antigravity, .claude, .codex]))
         #expect(WorkingAgents.turns(Snapshot(limits: [UsageLimit(agent: .codex, title: "5h", percentUsed: 1, resetsAt: nil)]), order: [.claude, .codex]) == [.limits(.codex)])
         #expect(WorkingAgents.turns(Snapshot(), order: []).isEmpty)
     }

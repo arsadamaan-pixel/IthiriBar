@@ -9,16 +9,10 @@ public enum NotchGeometry {
         windows.contains { $0.minX >= screen.minX && $0.maxX <= screen.maxX && $0.maxY == screen.maxY && $0.height == screen.height }
     }
 
-    /// The clear sign in full screen, where a drawn notch would be: at the very edge, and so low
-    /// that the names of a browser's tabs stay free below it.
-    public static func glassSign(notch: CGRect) -> CGRect {
-        CGRect(x: (notch.midX - 62).rounded(), y: notch.maxY - 16, width: 124, height: 16)
-    }
-
-    /// Only the logo accepts clicks while the sign lies over full-screen content.
-    public static func glassLogo(notch: CGRect) -> CGRect {
-        let sign = glassSign(notch: notch)
-        return CGRect(x: sign.minX, y: sign.minY, width: 20, height: sign.height)
+    /// What takes a click in full screen, where no notch is drawn: only the very edge of its
+    /// place, so that a browser's tabs below it stay free.
+    public static func fullScreenEdge(notch: CGRect) -> CGRect {
+        CGRect(x: notch.minX, y: notch.maxY - 6, width: notch.width, height: 6)
     }
 
     /// The notch between the two parts of the menu bar beside it; nil on a display without one.

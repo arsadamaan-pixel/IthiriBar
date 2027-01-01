@@ -66,7 +66,7 @@ final class NotchPanelController {
     private var active = 0
     private var place: Place? { places.indices.contains(active) ? places[active] : nil }
     var notches: [CGRect] { places.map(\.notch) }
-    var signPlaces: [(notch: CGRect, isGlass: Bool)] {
+    var signPlaces: [(notch: CGRect, isFullScreen: Bool)] {
         places.compactMap { place in
             if place.isFullScreen && !showsSignInFullScreen { return nil }
             return (place.notch, place.isFullScreen)
@@ -185,7 +185,7 @@ final class NotchPanelController {
         guard let panel = place.panel else { return }
         (panel.contentView as? NotchPointerView)?.drawsNotch = place.isDrawn && !place.isFullScreen
         if place.isFullScreen && !showsSignInFullScreen { panel.orderOut(nil); return }
-        panel.setFrame(place.isFullScreen ? NotchGeometry.glassLogo(notch: place.notch) : place.notch, display: true)
+        panel.setFrame(place.isFullScreen ? NotchGeometry.fullScreenEdge(notch: place.notch) : place.notch, display: true)
         panel.orderFrontRegardless()
     }
 

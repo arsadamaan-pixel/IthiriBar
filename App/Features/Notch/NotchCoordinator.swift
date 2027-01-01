@@ -202,13 +202,15 @@ final class NotchCoordinator {
 
     /// The same beside each notch.
     private func show(_ content: NotchSignController.Content?) {
-        let places = content == nil ? [] : panel.signPlaces
+        // Nobody works: nothing lies over a film in full screen.
+        let isRunning = WorkingAgents.isRunning(model.snapshot, order: model.agents)
+        let places = content == nil ? [] : panel.signPlaces.filter { isRunning || !$0.isFullScreen }
         while signs.count < places.count { signs.append(NotchSignController()) }
         // The user's own switch for movement, as for the logo and the Live line.
         let runs = UserDefaults.standard.object(forKey: OrbitStyle.animatesKey) as? Bool ?? true
         for (index, sign) in signs.enumerated() {
             let place = places.indices.contains(index) ? places[index] : nil
-            sign.show(content, at: place?.notch, isGlass: place?.isGlass ?? false, runs: runs)
+            sign.show(content, at: place?.notch, isClear: place?.isFullScreen ?? false, runs: runs)
         }
     }
 

@@ -31,15 +31,15 @@ final class NotchSignController {
     private var view: SignView?
 
     /// Shows `content` at `notch`, or takes the sign away. Nothing is drawn when it is the same.
-    /// As glass it is a thin clear strip at the very edge, above the names of a browser's tabs.
-    func show(_ content: Content?, at notch: CGRect?, isGlass: Bool, runs: Bool) {
+    /// Clear, it has no black behind it, only the figures.
+    func show(_ content: Content?, at notch: CGRect?, isClear: Bool, runs: Bool) {
         guard let content, let notch else {
             panel?.orderOut(nil)
             panel = nil
             view = nil
             return
         }
-        let frame = isGlass ? NotchGeometry.glassSign(notch: notch) : notch.insetBy(dx: -Self.side, dy: 0)
+        let frame = notch.insetBy(dx: -Self.side, dy: 0)
         if panel == nil {
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)
@@ -55,7 +55,7 @@ final class NotchSignController {
             self.view = view
         }
         panel?.setFrame(frame, display: false)
-        view?.isGlass = isGlass
+        view?.isClear = isClear
         view?.show(content, runs: runs)
         panel?.orderFrontRegardless()
     }
@@ -64,7 +64,7 @@ final class NotchSignController {
 /// Drawn once per change. The change is one soft fade that Core Animation runs, and half a
 /// second in which the values run to their places.
 final class SignView: NSView {
-    var isGlass = false { didSet { if isGlass != oldValue { needsDisplay = true } } }
+    var isClear = false { didSet { if isClear != oldValue { needsDisplay = true } } }
     private var content: NotchSignController.Content?
     /// Where the left and the right meter started this run, and how far it is, 0...1.
     private var start = [0.0, 0.0]
@@ -140,41 +140,33 @@ final class SignView: NSView {
         return "\(content.agent.title). \(figures.joined(separator: ". "))"
     }
 
-    private static let grey = NSColor.white.withAlphaComponent(0.64)
+    /// Grey would be lost on a white page.
+    private var grey: NSColor { isClear ? .white : .white.withAlphaComponent(0.64) }
     /// The menu bar of a display without a notch is lower: 24 points must hold all three too.
     private var isLow: Bool { bounds.height < 28 }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let content else { return }
-        if isGlass { return drawGlass(content) }
+        if isClear {
+            // A dark edge around everything, so that it is read over a white page too. Twice: once is too faint.
+            let edge = NSShadow()
+            edge.shadowColor = .black
+            edge.shadowBlurRadius = 2.5
+            edge.set()
+            drawFigures(content)
+            return drawFigures(content)
+        }
         // Rounded at the bottom only: the upper corners lie above the edge of the display.
         NSColor.black.setFill()
         NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 12), xRadius: 11, yRadius: 11).fill()
+        drawFigures(content)
+    }
+
+    private func drawFigures(_ content: NotchSignController.Content) {
         let side = NotchSignController.side
         Self.logo(of: content.agent)?.draw(in: NSRect(x: 6, y: bounds.midY - 7, width: 14, height: 14))
         draw(content.left, 0, x: 24, width: side - 27)
         draw(content.right, 1, x: bounds.width - side + 6, width: side - 18)
-    }
-
-    /// Without the resets, which would reach the names of the tabs. Not the system's glass: that is
-    /// plain black while macOS reduces transparency, and the user wants to see through.
-    private func drawGlass(_ content: NotchSignController.Content) {
-        NSColor.black.withAlphaComponent(0.6).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 8), xRadius: 7, yRadius: 7).fill()
-        Self.logo(of: content.agent)?.draw(in: NSRect(x: 6, y: 3, width: 11, height: 11))
-        drawGlass(content.left, 0, x: 22, width: 42)
-        drawGlass(content.right, 1, x: 72, width: 48)
-    }
-
-    /// The value is always white, to be read over any page; the line has the colour.
-    private func drawGlass(_ figure: NotchSignController.Figure, _ side: Int, x: CGFloat, width: CGFloat) {
-        let shown = shownPercent(figure, side)
-        let value = progress < 1 && figure.value.hasSuffix("%") ? Format.percent(shown ?? 0) : figure.value
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .bold)
-        let name = figure.name.isEmpty ? [] : [(figure.name + " ", NSFont.systemFont(ofSize: 8, weight: .semibold), NSColor.white.withAlphaComponent(0.85))]
-        let text = Self.text(name + [(value, font, .white)])
-        text.draw(in: NSRect(x: x, y: 3.5, width: width + 2, height: text.size().height))
-        drawLine(figure, NSRect(x: x, y: 1.5, width: width, height: 2), shown: shown, dotSize: 4, rim: 0.5)
     }
 
     private func draw(_ figure: NotchSignController.Figure, _ side: Int, x: CGFloat, width: CGFloat) {
@@ -193,8 +185,8 @@ final class SignView: NSView {
         let valueX = shown.map { x + min(width - valueWidth, max(0, width * $0 / 100 - valueWidth / 2)) } ?? x
         value.draw(in: NSRect(x: valueX, y: line.maxY + above + valueFont.descender, width: valueWidth, height: value.size().height))
 
-        let detail = Self.text(figure.name.isEmpty ? [(figure.detail, detailFont, Self.grey)]
-            : [(figure.name + " ", nameFont, .white), (figure.detail, detailFont, Self.grey)])
+        let detail = Self.text(figure.name.isEmpty ? [(figure.detail, detailFont, grey)]
+            : [(figure.name + " ", nameFont, .white), (figure.detail, detailFont, grey)])
         detail.draw(in: NSRect(x: x, y: line.minY - below - detailFont.capHeight + detailFont.descender, width: room, height: detail.size().height))
 
         drawLine(figure, line, shown: shown, dotSize: isLow ? 4 : 5, rim: isLow ? 0.5 : 1)

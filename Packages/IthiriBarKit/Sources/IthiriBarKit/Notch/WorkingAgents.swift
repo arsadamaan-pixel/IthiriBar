@@ -20,6 +20,11 @@ public enum WorkingAgents {
         return resting.map { [.limits($0)] } ?? []
     }
 
+    /// Whether a shown agent works or waits for the user.
+    public static func isRunning(_ snapshot: Snapshot, order: [Agent]) -> Bool {
+        snapshot.conversations.contains { order.contains($0.agent) && ($0.isBusy || $0.isWaiting) }
+    }
+
     /// Who waits for the user, in a few words.
     public static func waitingText(_ sessions: [Conversation]) -> String? {
         let waiting = sessions.filter(\.isWaiting)
