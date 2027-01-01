@@ -110,7 +110,6 @@ struct NotchOverview: View {
                 .accessibilityHidden(true)
             HStack(spacing: 6) {
                 Spacer(minLength: 0)
-                OrbitButton(symbol: "chart.bar.xaxis", label: "History of the limits", ink: Self.ink, action: extras.onHistory)
                 OrbitButton(symbol: "arrow.clockwise", label: "Read the limits again", ink: Self.ink,
                             isWorking: context.isRefreshing, action: context.onRefresh)
                     .keyboardShortcut("r", modifiers: .command)
@@ -165,7 +164,6 @@ struct NotchExtras {
     var tools: [NotchTool] = []
     var hasTools: Bool { !tools.isEmpty }
     var onSession: (Conversation) -> Void = { SessionWindow.open($0) }
-    var onHistory: () -> Void = {}
 }
 
 extension View {

@@ -295,7 +295,6 @@ struct NotchPage: View {
                                             onSetUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.home) } })))
         }
         extras.onSession = { session in leave { SessionWindow.open(session) } }
-        extras.onHistory = { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.history) } }
         return extras
     }
 
