@@ -23,6 +23,22 @@ enum Render {
             save(notch(extras, snapshot, retryableAgents: state == "failed" ? [.claude, .codex] : []), .dark,
                  to: folder.appending(path: "notch-\(state).png"))
         }
+        let full = notchStates.first { $0.0 == "full" }!
+        for style in PanelStyleID.allCases {
+            for scheme in [ColorScheme.dark, .light] {
+                let theme = scheme == .dark ? "dark" : "light"
+                save(notchPreview(full.1, full.2, style: style, scheme: scheme, opacity: 0.85), scheme,
+                     to: folder.appending(path: "notch-\(style.rawValue)-\(theme).png"))
+                for state in ["hard", "failed"] {
+                    let sample = notchStates.first { $0.0 == state }!
+                    save(notchPreview(sample.1, sample.2, style: style, scheme: scheme, opacity: 0.85,
+                                      retryableAgents: state == "failed" ? [.claude, .codex] : []), scheme,
+                         to: folder.appending(path: "notch-\(state)-\(style.rawValue)-\(theme).png"))
+                }
+            }
+        }
+        save(notchPreview(full.1, full.2, style: .orbit, scheme: .dark, opacity: 0), .dark,
+             to: folder.appending(path: "notch-orbit-dark-zero.png"))
         var refused = NotchExtras()
         refused.calendarNeedsPermission = true
         save(notch(refused, .sample), .dark, to: folder.appending(path: "notch-calendar-refused.png"))
@@ -90,9 +106,21 @@ enum Render {
                               retryableAgents: Set<Agent> = []) -> some View {
         NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, sections: sections, statuses: ServiceStatus.sampleAll(),
                                                retryableAgents: retryableAgents, sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
-                      extras: extras, notch: CGSize(width: 185, height: 32))
+                      extras: extras, notch: CGSize(width: 185, height: 32), style: .orbit)
             .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
             .background(.black, in: NotchShape(radius: 26))
+    }
+
+    private static func notchPreview(_ extras: NotchExtras, _ snapshot: Snapshot, style: PanelStyleID,
+                                     scheme: ColorScheme, opacity: Double, retryableAgents: Set<Agent> = []) -> some View {
+        NotchOverview(context: OverviewContext(snapshot: snapshot, agents: Agent.allCases, statuses: ServiceStatus.sampleAll(),
+                                               retryableAgents: retryableAgents, sessionsReadAt: { .now }, showsForecast: true, lid: LidSwitch()),
+                      extras: extras, notch: CGSize(width: 185, height: 32), style: style, opacityOverride: opacity)
+            .environment(\.colorScheme, scheme)
+            .frame(width: NotchOverview.width).fixedSize(horizontal: false, vertical: true)
+            .clipShape(NotchShape(radius: 26))
+            .padding(20)
+            .background(LinearGradient(colors: [.purple, .orange, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     /// The notch panel with nothing turned on, with everything, and with all of it failing.
@@ -152,7 +180,7 @@ enum Render {
             limit(.claude, "5h", 80, -0.1), limit(.claude, "Weekly \u{00B7} all models", 45, 23.9), limit(.claude, "Weekly \u{00B7} Fable", 44, 130),
             limit(.geminiApp, "Current", 50, -1), limit(.geminiApp, "Weekly", 60, -1),
             limit(.antigravity, "5h \u{00B7} Gemini", 12, 3), limit(.antigravity, "Weekly \u{00B7} Gemini", 99, nil),
-            limit(.antigravity, "5h \u{00B7} Claude/GPT", 7, 5),
+            limit(.antigravity, "5h \u{00B7} Claude/GPT", 7, 5), limit(.antigravity, "Weekly \u{00B7} Claude/GPT", 25, 120),
         ]
         hard.lastModels[.geminiApp] = "Gemini 3.5 Pro Thinking Experimental \u{00B7} high"
         return [("stale", stale), ("signedout", signedOut), ("three", .sample), ("hard", hard), ("failed", failed)]

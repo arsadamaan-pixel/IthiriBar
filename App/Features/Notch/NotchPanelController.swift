@@ -25,6 +25,7 @@ final class NotchState {
     var shape = CGSize.zero
     var notch = CGSize.zero
     var isGrown = false
+    var isSettled = false
 }
 
 /// The windows at the notches, one on each display. Closed, a window is as large as the notch,
@@ -34,6 +35,7 @@ final class NotchPanelController {
     /// Whether a notch is drawn on each display that has none.
     var drawsMissingNotch = false { didSet { if drawsMissingNotch != oldValue { placeAll() } } }
     var opensByPointer = true
+    var appearance: NSAppearance? { didSet { places.forEach { $0.panel?.appearance = appearance } } }
     var root: (() -> AnyView)?
     var onOpened: (() -> Void)?
     var onClosed: (() -> Void)?
@@ -135,7 +137,7 @@ final class NotchPanelController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
-        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.appearance = appearance
         // Said outright, the window takes clicks where it is clear too: over the closed notch.
         panel.ignoresMouseEvents = false
         panel.setAccessibilityLabel("IthiriBar at the notch")
@@ -198,6 +200,7 @@ final class NotchPanelController {
         isOpen = true
         state.content = .panel
         state.isGrown = false
+        state.isSettled = false
         state.shape = notch.size
         // As large as it may get, until the page has said how large it is.
         show(size: CGSize(width: NotchOverview.width, height: screen.frame.height * 0.8))
@@ -242,6 +245,7 @@ final class NotchPanelController {
             state.isGrown = false
             state.shape = state.notch
         }
+        state.isSettled = false
         // Else the time of a message clicked away would end the next one early.
         closing?.cancel()
         closing = Task { [weak self] in
@@ -283,6 +287,7 @@ final class NotchPanelController {
         Task { [weak self] in
             if moves { try? await Task.sleep(for: .seconds(Self.growing + 0.1)) }
             guard let self, self.isOpen || self.isShowingMessage else { return }
+            if isFirst { self.state.isSettled = true }
             panel.hasShadow = true
             panel.invalidateShadow()
         }
@@ -309,6 +314,7 @@ final class NotchPanelController {
         isShowingMessage = true
         state.content = .message(message)
         state.isGrown = false
+        state.isSettled = false
         state.shape = notch.size
         show(size: CGSize(width: Self.messageWidth(notch: notch.width), height: notch.height + Self.messageHeight))
         NSAccessibility.post(element: panel as Any, notification: .announcementRequested,
@@ -414,10 +420,16 @@ private struct NotchRootView: View {
             .opacity(state.isGrown ? 1 : 0)
         }
         .frame(width: state.shape.width, height: state.shape.height, alignment: .top)
-        .background(.black)
+        .background {
+            if !state.isSettled || !isPanel { Color.black }
+        }
         .clipShape(NotchShape(radius: state.isGrown ? 26 : 9))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
+    }
+
+    private var isPanel: Bool {
+        if case .panel = state.content { true } else { false }
     }
 }
 

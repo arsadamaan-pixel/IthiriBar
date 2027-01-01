@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Which appearance the app's own surfaces use: the popover and the Settings window. The
+/// Which appearance the app's own surfaces use: the popover, notch and windows. The
 /// status item is deliberately left out: it has to follow the menu bar, not the app.
 nonisolated enum AppAppearance: String, CaseIterable, Codable, Sendable {
     case system, light, dark

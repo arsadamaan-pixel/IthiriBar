@@ -256,7 +256,7 @@ final class AppDependencies {
         Task { await notifier.requestAuthorization() }
     }
 
-    /// The user's appearance choice goes to the popover and the Settings window, never through
+    /// The user's appearance choice goes to the app's windows, never through
     /// `NSApp.appearance`: that would drag the status item along and draw a black glyph on a
     /// dark menu bar.
     private func observeAppearance() {
@@ -268,6 +268,7 @@ final class AppDependencies {
         statusItem.appearance = appearance.nsAppearance
         settingsWindow.appearance = appearance.nsAppearance
         dockWindow.appearance = appearance.nsAppearance
+        notch.panel.appearance = appearance.nsAppearance
     }
 
     /// Where the app's icon goes: the menu bar, the Dock, or both. One is always on.

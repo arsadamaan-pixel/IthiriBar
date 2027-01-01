@@ -170,7 +170,7 @@ final class AppSettings {
     /// The blocks to draw, in the order the user put them.
     var sections: [PanelSection] { sectionOrder.filter { isShown($0) } }
 
-    /// The popover's and the Settings window's appearance; the status item follows the menu bar.
+    /// The app windows' appearance; the status item follows the menu bar.
     var appearance: AppAppearance {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
@@ -184,8 +184,7 @@ final class AppSettings {
     static let panelOpacityKey = "panelOpacity"
     static let defaultPanelOpacity = 0.85
 
-    /// The panel's background, 0 (only the popover's own blur) to 1 (opaque); every style
-    /// that has a background honours it.
+    /// The panel ground's opacity; the notch cards and strip stay opaque.
     var panelOpacity: Double {
         didSet { defaults.set(panelOpacity, forKey: Keys.panelOpacity) }
     }

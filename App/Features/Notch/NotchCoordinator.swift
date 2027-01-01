@@ -225,6 +225,7 @@ struct NotchPage: View {
     @Environment(AgentsModel.self) private var model
     @Environment(StatusModel.self) private var status
     @Environment(AppSettings.self) private var settings
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NotchOverview(context: OverviewContext(
@@ -239,7 +240,7 @@ struct NotchPage: View {
             lid: AppDependencies.shared.lid,
             onSettings: { leave { AppDependencies.shared.settingsWindow.show() } },
             onQuit: { NSApp.terminate(nil) }),
-            extras: extras, notch: notch.panel.notch?.size ?? CGSize(width: 185, height: 32),
+            extras: extras, notch: notch.panel.notch?.size ?? CGSize(width: 185, height: 32), style: settings.panelStyle,
             onNotchClicked: { notch.panel.clicked() })
             .task {
                 while !Task.isCancelled {
@@ -264,7 +265,7 @@ struct NotchPage: View {
             extras.agenda = notch.calendar.agenda
             extras.look = { event in
                 let choice = choices.first { $0.id == event.calendarID }
-                return (choice?.kind ?? event.account, choice?.color.map { Color(cgColor: $0) } ?? Palette.agent(.geminiApp, .dark))
+                return (choice?.kind ?? event.account, choice?.color.map { Color(cgColor: $0) } ?? Palette.agent(.geminiApp, scheme))
             }
         } else if notch.calendar.access == .refused {
             extras.calendarNeedsPermission = true

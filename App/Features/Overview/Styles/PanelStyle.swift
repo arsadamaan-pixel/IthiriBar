@@ -3,7 +3,7 @@ import IthiriBarKit
 
 /// How the panel is drawn. The theme (System / Light / Dark) says which of a style's two
 /// variants is on screen; the style says what the panel looks like at all. Every surface
-/// that draws a snapshot (the popover, the Dock window) asks the chosen style for its view.
+/// that draws a snapshot follows the chosen style.
 ///
 /// The styles share `OrbitOverview`'s header, footer and status page. A new style is a folder
 /// under `Styles/` plus one line in `PanelStyles.all`.

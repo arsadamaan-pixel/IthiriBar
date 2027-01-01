@@ -194,7 +194,7 @@ private struct UsageTile: View {
 }
 
 /// The fill: still, with a waved edge.
-private struct Water: Shape {
+struct Water: Shape {
     var fraction: Double
     var animatableData: Double {
         get { fraction }
@@ -219,7 +219,7 @@ private struct Water: Shape {
 }
 
 /// Bars out of a stack of 20, counted from the foot.
-private struct Segments: Shape {
+struct Segments: Shape {
     let range: Range<Int>
 
     func path(in rect: CGRect) -> Path {

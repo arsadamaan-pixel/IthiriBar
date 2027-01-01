@@ -165,7 +165,7 @@ private struct ResetRow: View {
 }
 
 /// A disc's filled part, from the top round with the clock.
-private struct Pie: Shape {
+struct Pie: Shape {
     var fraction: Double
     var animatableData: Double {
         get { fraction }

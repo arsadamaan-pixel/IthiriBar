@@ -279,12 +279,7 @@ private struct OrbitRing: View {
         let level = Palette.level(used)
         VStack(spacing: 7) {
             ZStack {
-                Circle().stroke(ink.track, lineWidth: 6)
-                if used > 0 {
-                    Circle().trim(from: 0, to: min(1, max(0.012, used / 100)))
-                        .stroke(Palette.agent(agent, scheme), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
+                OrbitMeter(used: used, agent: agent, ink: ink, lineWidth: 6)
                 VStack(spacing: 1) {
                     Text(limit.map { Format.percent($0.percentUsed) } ?? "\u{2013}")
                         .font(.system(size: 17, weight: .semibold, design: .rounded))
@@ -326,6 +321,24 @@ private struct OrbitRing: View {
 
     /// "Weekly · all models" under a ring is just "Weekly"; the rows below say the rest.
     private func short(_ title: String) -> String { title.components(separatedBy: " \u{00B7} ")[0] }
+}
+
+struct OrbitMeter: View {
+    let used: Double
+    let agent: Agent
+    let ink: OrbitInk
+    let lineWidth: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(ink.track, lineWidth: lineWidth)
+            if used > 0 {
+                Circle().trim(from: 0, to: min(1, max(0.012, used / 100)))
+                    .stroke(ink.agent(agent), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+    }
 }
 
 private struct OrbitLimitRow: View {

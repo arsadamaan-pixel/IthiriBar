@@ -124,7 +124,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
         } footer: {
-            Footnote("For the popover, the Dock window and this window. The menu bar item follows the menu bar.")
+            Footnote("For the popover, Dock window, notch panel and this window. The strip beside the notch stays black; the menu bar item follows the menu bar.")
         }
         Section {
             Picker("Style", selection: $settings.panelStyle) {
@@ -133,7 +133,7 @@ struct SettingsView: View {
                 }
             }
         } footer: {
-            Footnote("How the panel is drawn. \(PanelStyles.style(settings.panelStyle).summary) Each style has a light and a dark variant; the theme above picks which.")
+            Footnote("How the popover, Dock window and notch panel are drawn. \(PanelStyles.style(settings.panelStyle).summary) Each style has a light and a dark variant; the strip beside the notch stays black.")
         }
         AnimationSettings()
         Section {
@@ -148,7 +148,7 @@ struct SettingsView: View {
                 }
             }
         } footer: {
-            Footnote("How much of what is behind the panel shows through: 0% leaves only the popover's own blur, 100% is opaque.")
+            Footnote("The notch panel's ground below its black strip follows this too; its cards stay opaque. At 0%, the popover keeps its own blur.")
         }
         Section {
             Picker("Show resets as", selection: $settings.showsResetClock) {

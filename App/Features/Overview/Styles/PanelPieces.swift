@@ -67,12 +67,14 @@ struct LimitSpeech: ViewModifier {
 /// "forecast: full in about 1h 37m", under the limit it is about.
 struct ForecastNote: View {
     let forecast: Date?
+    /// Which limit, where the note does not stand under it.
+    var title: String?
     let now: Date
     let ink: OrbitInk
 
     var body: some View {
         if let forecast {
-            Text("forecast: full in about \(Format.short(forecast.timeIntervalSince(now)))")
+            Text("\(title ?? "forecast"): full in about \(Format.short(forecast.timeIntervalSince(now)))")
                 .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(ink.level(.warm)).lineLimit(1).minimumScaleFactor(0.85)
         }
     }

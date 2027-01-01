@@ -21,7 +21,7 @@ struct HomeTile: View {
                 HStack {
                     Text("Not set up").foregroundStyle(ink.secondary)
                     Spacer(minLength: 4)
-                    NotchPill(title: "Add\u{2026}", action: home.onSetUp).accessibilityLabel("Add your smart home's address")
+                    NotchPill(title: "Add\u{2026}", ink: ink, action: home.onSetUp).accessibilityLabel("Add your smart home's address")
                 }
             }
         } else {

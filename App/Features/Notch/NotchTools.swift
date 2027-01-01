@@ -92,12 +92,12 @@ struct NotchToolsRow: View {
                     case .connected:
                         Button { showsDevices.toggle() } label: {
                             Image(systemName: showsDevices ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold))
-                                .frame(width: 26, height: 24).background(.white.opacity(0.1), in: Capsule()).contentShape(Capsule())
+                                .frame(width: 26, height: 24).background(ink.track, in: Capsule()).contentShape(Capsule())
                         }
                         .buttonStyle(.plain).accessibilityLabel(showsDevices ? "Hide the devices" : "Show the devices")
                         tailscaleSwitch(tool, isOn: true)
                     case .stopped: tailscaleSwitch(tool, isOn: false)
-                    case .signedOut: NotchPill(title: "Open", action: tool.openApp)
+                    case .signedOut: NotchPill(title: "Open", ink: ink, action: tool.openApp)
                     case .other: EmptyView()
                     }
                 }
@@ -117,7 +117,7 @@ struct NotchToolsRow: View {
                     ForEach(buttons, id: \.self) { action in
                         Button { perform(action) } label: {
                             Image(systemName: action.symbol).font(.system(size: 13)).frame(maxWidth: .infinity).frame(height: 26)
-                                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
+                                .background(ink.track, in: RoundedRectangle(cornerRadius: 7)).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).tip(action.title).accessibilityLabel(action.title)
                     }
@@ -126,7 +126,7 @@ struct NotchToolsRow: View {
                 HStack {
                     Text(isAllowed ? "No buttons chosen" : "Needs permission").foregroundStyle(ink.secondary).lineLimit(2)
                     Spacer(minLength: 4)
-                    NotchPill(title: "Set up", action: setUp)
+                    NotchPill(title: "Set up", ink: ink, action: setUp)
                 }
             }
         }
@@ -143,7 +143,7 @@ struct NotchToolsRow: View {
                         HStack(spacing: 7) {
                             Image(systemName: "sun.min").foregroundStyle(ink.secondary)
                             Slider(value: Binding(get: { display.brightness }, set: { set(display.id, $0) }), in: 0...1)
-                                .controlSize(.small).tint(.white).accessibilityLabel("Brightness of \(display.name)")
+                                .controlSize(.small).tint(ink.agent(.geminiApp)).accessibilityLabel("Brightness of \(display.name)")
                             Image(systemName: "sun.max").foregroundStyle(ink.secondary)
                         }
                         if display.isSoftware { Text("software dimming").font(.system(size: 10)).foregroundStyle(ink.secondary) }
@@ -191,20 +191,21 @@ struct NotchTile<Content: View>: View {
             content.font(.system(size: 11.5)).frame(minHeight: 26)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .notchCard()
+        .notchCard(ink)
     }
 }
 
 struct NotchPill: View {
     let title: String
+    let ink: OrbitInk
     var isStrong = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 11.5, weight: .medium)).foregroundStyle(isStrong ? .black : .white).fixedSize()
+            Text(title).font(.system(size: 11.5, weight: .medium)).foregroundStyle(isStrong ? ink.ground : ink.primary).fixedSize()
                 .padding(.horizontal, 11).padding(.vertical, 5)
-                .background(isStrong ? AnyShapeStyle(NotchOverview.ink.level(.warm)) : AnyShapeStyle(.white.opacity(0.13)), in: Capsule())
+                .background(isStrong ? AnyShapeStyle(ink.level(.warm)) : AnyShapeStyle(ink.track), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -229,8 +230,8 @@ private struct TailscaleDevices: View {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ink.level(.warm))
                     Text("\(question(wish)) Remote connections to and from this Mac may break.").foregroundStyle(ink.primary)
                     Spacer()
-                    NotchPill(title: "Cancel") { self.wish = nil }
-                    NotchPill(title: confirm(wish), isStrong: true) {
+                    NotchPill(title: "Cancel", ink: ink) { self.wish = nil }
+                    NotchPill(title: confirm(wish), ink: ink, isStrong: true) {
                         tool.setExitNode(wish.address)
                         self.wish = nil
                     }
@@ -239,7 +240,7 @@ private struct TailscaleDevices: View {
                     Spacer()
                     if let exit = status.devices.first(where: \.isExitNode) {
                         Text("Exit node: \(exit.name)").foregroundStyle(ink.secondary)
-                        NotchPill(title: "Stop using it") { self.wish = Wish(address: nil, name: exit.name) }
+                        NotchPill(title: "Stop using it", ink: ink) { self.wish = Wish(address: nil, name: exit.name) }
                     }
                 }
             }
@@ -251,7 +252,7 @@ private struct TailscaleDevices: View {
             .frame(height: CGFloat(min(4, (status.devices.count + 1) / 2)) * 34)
         }
         .font(.system(size: 11.5))
-        .notchCard()
+        .notchCard(ink)
     }
 
     private func question(_ wish: Wish) -> String {
@@ -285,6 +286,6 @@ private struct TailscaleDevices: View {
             }
         }
         .padding(.horizontal, 9).frame(height: 28)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+        .background(ink.track.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
     }
 }
