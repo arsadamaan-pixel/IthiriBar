@@ -7,6 +7,7 @@ import ScreenCaptureKit
 final class NotchStrip {
     private var window: NSWindow?
     private var reading: Task<Void, Never>?
+    private var frame: CGRect?
     private var pointer: Any?
 
     static var isAllowed: Bool { CGPreflightScreenCaptureAccess() }
@@ -18,11 +19,16 @@ final class NotchStrip {
         guard let frame, Self.isAllowed else {
             reading?.cancel()
             reading = nil
+            self.frame = nil
             window?.orderOut(nil)
             window = nil
             pointer.map(NSEvent.removeMonitor)
             pointer = nil
             return
+        }
+        if self.frame != frame {
+            show(at: nil)
+            self.frame = frame
         }
         guard reading == nil else { return }
         reading = Task { [weak self] in
@@ -63,8 +69,13 @@ final class NotchStrip {
 
     private func giveWay() {
         guard let window else { return }
-        let y = NSEvent.mouseLocation.y
-        if y >= window.frame.maxY - 2 { window.alphaValue = 0 } else if y < window.frame.minY { window.alphaValue = 1 }
+        let point = NSEvent.mouseLocation
+        // A point more: at the very top edge the pointer is already outside the frame.
+        if !window.frame.insetBy(dx: 0, dy: -1).contains(point) {
+            window.alphaValue = 1
+        } else if point.y >= window.frame.maxY - 2 {
+            window.alphaValue = 0
+        }
     }
 
     /// The most frequent colour of each half just below `frame`: Split View may have two apps there.
