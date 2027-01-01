@@ -159,10 +159,14 @@ final class NotchCoordinator {
     private func say(_ event: MeetingWatch.Event) {
         let meeting = event.meeting
         let title = "Meeting in \(event.minutesLeft) min"
-        let detail = meeting.title.isEmpty ? Format.clock(meeting.start, now: .now) : meeting.title
+        let name = meeting.title.isEmpty ? Format.clock(meeting.start, now: .now) : meeting.title
+        // First, so that a long title does not push it out: it can still be answered before the meeting.
+        let waiting = needsSessions ? WorkingAgents.waitingText(model.snapshot.conversations) : nil
+        let detail = [waiting, name].compactMap { $0 }.joined(separator: " \u{00B7} ")
         let color = Palette.color(.warm, .dark)
         let said = panel.say(NotchMessage(icon: AnyView(Image(systemName: "calendar").font(.system(size: 16)).foregroundStyle(color)),
-                                          title: title, detail: detail, symbol: "bell.fill", color: color) { [weak self] in
+                                          title: title, detail: detail, symbol: "bell.fill", color: color,
+                                          button: meeting.link.map { link in ("Join", { NSWorkspace.shared.open(link) }) }) { [weak self] in
             self?.panel.open(pinned: true)
         })
         if !said { notifier.post(title: title, body: detail, identifier: "meeting-\(meeting.id)") }

@@ -11,6 +11,8 @@ struct NotchMessage: Identifiable {
     /// The mark at its end and that mark's colour.
     let symbol: String
     let color: Color
+    /// Stands in the mark's place.
+    var button: (title: String, action: () -> Void)?
     /// What a click does.
     let action: () -> Void
 }
@@ -331,9 +333,9 @@ final class NotchPanelController {
         }
     }
 
-    func messageClicked(_ message: NotchMessage) {
+    func messageClicked(_ action: () -> Void) {
         close()
-        message.action()
+        action()
     }
 }
 
@@ -438,25 +440,30 @@ struct NotchMessageView: View {
     let notch: CGSize
 
     var body: some View {
-        Button { AppDependencies.shared.notch.panel.messageClicked(message) } label: {
-            HStack(spacing: 10) {
-                message.icon.frame(width: 18, height: 18)
-                // As the live sign: what it is, a thin line, what belongs to it.
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(message.title).font(.system(size: 11.5, weight: .bold)).foregroundStyle(.white)
-                    Capsule().fill(message.color).frame(height: 2)
-                    Text(message.detail).font(.system(size: 10)).foregroundStyle(.white.opacity(0.64))
+        HStack(spacing: 10) {
+            Button { AppDependencies.shared.notch.panel.messageClicked(message.action) } label: {
+                HStack(spacing: 10) {
+                    message.icon.frame(width: 18, height: 18)
+                    // As the live sign: what it is, a thin line, what belongs to it.
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(message.title).font(.system(size: 11.5, weight: .bold)).foregroundStyle(.white)
+                        Capsule().fill(message.color).frame(height: 2)
+                        Text(message.detail).font(.system(size: 10)).foregroundStyle(.white.opacity(0.64))
+                    }
+                    .lineLimit(1)
+                    if message.button == nil { Image(systemName: message.symbol).font(.system(size: 14)).foregroundStyle(message.color) }
                 }
-                .lineLimit(1)
-                Image(systemName: message.symbol).font(.system(size: 14)).foregroundStyle(message.color)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 6)
-            .frame(width: NotchPanelController.messageWidth(notch: notch.width), height: NotchPanelController.messageHeight)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            if let button = message.button {
+                NotchPill(title: button.title, ink: NotchOverview.ink, isStrong: true) { AppDependencies.shared.notch.panel.messageClicked(button.action) }
+            }
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 6)
+        .frame(width: NotchPanelController.messageWidth(notch: notch.width), height: NotchPanelController.messageHeight)
         .padding(.top, notch.height)
-        .accessibilityElement(children: .combine)
     }
 }

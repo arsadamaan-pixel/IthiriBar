@@ -79,7 +79,8 @@ enum Render {
         save(NotchMessageView(message: message, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
              to: folder.appending(path: "notch-message.png"))
         let meeting = NotchMessage(icon: AnyView(Image(systemName: "calendar").font(.system(size: 16)).foregroundStyle(Palette.color(.warm, .dark))),
-                                   title: "Meeting in 5 min", detail: "Design review", symbol: "bell.fill", color: Palette.color(.warm, .dark)) {}
+                                   title: "Meeting in 5 min", detail: "Claude needs you \u{00B7} Design review", symbol: "bell.fill", color: Palette.color(.warm, .dark),
+                                   button: ("Join", {})) {}
         save(NotchMessageView(message: meeting, notch: CGSize(width: 185, height: 32)).background(.black, in: NotchShape(radius: 26)), .dark,
              to: folder.appending(path: "notch-meeting-message.png"))
         save(AppIcon(), .dark, to: folder.appending(path: "icon.png"))

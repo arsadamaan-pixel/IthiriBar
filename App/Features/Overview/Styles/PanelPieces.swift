@@ -218,7 +218,8 @@ struct CompactSession: View {
                 AgentGlyph(agent: session.agent, size: 14).foregroundStyle(ink.agent(session.agent)).padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.name).font(.system(size: 12)).foregroundStyle(ink.primary)
-                    Text(Conversation.modelLine(session.model, session.effort) ?? session.project)
+                    Text([Conversation.modelLine(session.model, session.effort) ?? session.project, session.contextText]
+                        .filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                         .font(.system(size: 11)).foregroundStyle(ink.secondary)
                 }
                 .lineLimit(1)

@@ -44,6 +44,18 @@ import Testing
         #expect(WorkingAgents.turns(Snapshot(), order: []).isEmpty)
     }
 
+    @Test func aWaitingSessionStaysUntilItIsAnswered() {
+        func waits(_ id: String) -> Conversation { Conversation(agent: .claude, id: id, name: id, project: "p", isBusy: false, pid: 1, isWaiting: true) }
+        let a = session(.codex, "a", busy: true), b = waits("b"), c = waits("c")
+        #expect(WorkingAgents.turns(Snapshot(conversations: [a, b]), order: [.codex, .claude]) == [.session(b)])
+        #expect(WorkingAgents.turns(Snapshot(conversations: [a, b, c]), order: [.codex, .claude]) == [.session(b), .session(c)])
+        // The user has hidden Claude.
+        #expect(WorkingAgents.turns(Snapshot(conversations: [a, b]), order: [.codex]) == [.limits(.codex), .session(a)])
+        #expect(WorkingAgents.waitingText([a]) == nil)
+        #expect(WorkingAgents.waitingText([a, b]) == "Claude needs you")
+        #expect(WorkingAgents.waitingText([a, b, c]) == "2 sessions need you")
+    }
+
     @Test func elapsedTimeIsKnownOrAbsent() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         func elapsed(_ left: Double?, _ length: Double?) -> Double? {
