@@ -33,7 +33,7 @@ final class NotchStrip {
         }
     }
 
-    private func paint(_ colors: [CGColor], at frame: CGRect) {
+    private func paint(_ colors: [CGImage], at frame: CGRect) {
         if window == nil {
             let window = StripWindow(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             // Over the black, under the words of a menu bar that comes down.
@@ -55,7 +55,7 @@ final class NotchStrip {
             // Those words are white: they need the black while the pointer has called them.
             pointer = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in Task { @MainActor in self?.giveWay() } }
         }
-        for (half, color) in zip(window?.contentView?.layer?.sublayers ?? [], colors) where half.backgroundColor != color { half.backgroundColor = color }
+        for (half, color) in zip(window?.contentView?.layer?.sublayers ?? [], colors) { half.contents = color }
         window?.setFrame(frame, display: false)
         giveWay()
         window?.orderFrontRegardless()
@@ -68,14 +68,16 @@ final class NotchStrip {
     }
 
     /// The most frequent colour of each half just below `frame`: Split View may have two apps there.
-    private static func colors(below frame: CGRect) async -> [CGColor]? {
-        // Screen capture counts from the top left. Some points lower: a window's very edge is lighter than the rest.
-        let top = NSScreen.screens[0].frame.maxY - frame.minY + 4
+    /// As a pixel of the picture itself, which keeps the display's colours exactly.
+    private static func colors(below frame: CGRect) async -> [CGImage]? {
+        // Screen capture counts from the top left.
+        let top = NSScreen.screens[0].frame.maxY - frame.minY + 1
         guard let image = try? await SCScreenshotManager.captureImage(in: CGRect(x: frame.minX, y: top, width: frame.width, height: 1)) else { return nil }
         let pixels = NSBitmapImageRep(cgImage: image)
         return (0..<2).compactMap { half in
-            let found = (0..<48).compactMap { pixels.colorAt(x: (half * 48 + $0) * image.width / 96, y: 0) }
-            return Dictionary(grouping: found) { $0 }.max { $0.value.count < $1.value.count }?.key.cgColor
+            let places = (0..<48).map { (half * 48 + $0) * image.width / 96 }
+            let place = Dictionary(grouping: places) { pixels.colorAt(x: $0, y: 0) }.max { $0.value.count < $1.value.count }?.value.first
+            return place.flatMap { image.cropping(to: CGRect(x: $0, y: 0, width: 1, height: 1)) }
         }
     }
 }
