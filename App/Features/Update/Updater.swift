@@ -46,7 +46,7 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         waiting?.cancel()
         waiting = Task { [weak self] in
             while !Task.isCancelled {
-                if self?.canRestart() == true { install() }
+                if self?.isAutomatic == true, self?.canRestart() == true { install() }
                 try? await Task.sleep(for: .seconds(30))
             }
         }
