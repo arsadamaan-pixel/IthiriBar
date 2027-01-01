@@ -34,6 +34,17 @@ import Testing
         #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [CGRect(x: 0, y: 917, width: 1512, height: 32)]))
     }
 
+    @Test func fullScreenOfABrowserInPieces() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        // Brave, as measured: the page, the toolbar and the tabs.
+        let page = CGRect(x: 0, y: 0, width: 1512, height: 835), toolbar = CGRect(x: 0, y: 835, width: 1512, height: 74)
+        let tabs = CGRect(x: 0, y: 909, width: 1512, height: 40)
+        #expect(NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [page, toolbar, tabs]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [page, toolbar]))
+        // Something small at the very top over an ordinary window.
+        #expect(!NotchGeometry.isFullScreen(screen: screen, ordinaryTop: 948, windows: [page, CGRect(x: 700, y: 909, width: 200, height: 73)]))
+    }
+
     @Test func fullScreenTakesClicksOnlyAtTheEdge() {
         let notch = CGRect(x: 500, y: 950, width: 185, height: 30)
         #expect(NotchGeometry.fullScreenEdge(notch: notch) == CGRect(x: 500, y: 974, width: 185, height: 6))

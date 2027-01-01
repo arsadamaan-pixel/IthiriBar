@@ -3,13 +3,16 @@ import CoreGraphics
 /// Where the notch is, and where a panel that hangs from it goes. Screen coordinates, with
 /// the origin at the bottom left as AppKit has it.
 public enum NotchGeometry {
-    /// Whether one of the windows reaches from the bottom higher than an ordinary one may. Without a notch that
-    /// is the whole height. Beside a real notch macOS keeps the top black and the window ends below it, one
-    /// point above `ordinaryTop`. In Split View two of them share the width.
+    /// Whether a window reaches higher than an ordinary one may, and it or one just as wide below it
+    /// reaches the bottom: Chromium browsers put their tabs, their toolbar and the page in windows of their own.
+    /// Without a notch the top is the display's edge. Beside a real notch macOS keeps the top black and the
+    /// window ends below it, one point above `ordinaryTop`. In Split View two apps share the width.
     /// shortcut: with a menu bar that always hides, `ordinaryTop` may be as high; measure there if it is ever used.
     public static func isFullScreen(screen: CGRect, ordinaryTop: CGFloat, windows: [CGRect]) -> Bool {
-        windows.contains {
-            $0.minX >= screen.minX && $0.maxX <= screen.maxX && $0.minY == screen.minY && ($0.maxY == screen.maxY || $0.maxY > ordinaryTop)
+        let own = windows.filter { $0.minX >= screen.minX && $0.maxX <= screen.maxX }
+        let bottoms = own.filter { $0.minY == screen.minY }
+        return own.contains { top in
+            (top.maxY == screen.maxY || top.maxY > ordinaryTop) && bottoms.contains { $0.minX == top.minX && $0.width == top.width }
         }
     }
 
