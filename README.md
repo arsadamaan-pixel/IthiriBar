@@ -8,65 +8,128 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#at-the-notch">At the notch</a> &nbsp;·&nbsp;
-  <a href="#tools-in-the-panel">Tools</a> &nbsp;·&nbsp;
-  <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
-  <a href="#known-limits">Known limits</a>
+  <a href="#limits">Limits</a> &nbsp;·&nbsp;
+  <a href="#live-sessions">Live sessions</a> &nbsp;·&nbsp;
+  <a href="#at-the-notch">Notch</a> &nbsp;·&nbsp;
+  <a href="#next-meeting">Next meeting</a> &nbsp;·&nbsp;
+  <a href="#kavulu-move-and-size-windows">Kavulu</a> &nbsp;·&nbsp;
+  <a href="#keep-awake">Keep awake</a> &nbsp;·&nbsp;
+  <a href="#monitor-brightness">Monitor</a><br>
+  <a href="#tailscale">Tailscale</a> &nbsp;·&nbsp;
+  <a href="#smart-home">Smart home</a> &nbsp;·&nbsp;
+  <a href="#alerts-and-service-status">Alerts</a> &nbsp;·&nbsp;
+  <a href="#history">History</a> &nbsp;·&nbsp;
+  <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="#privacy">Privacy</a>
 </p>
 
 <br>
 
-## What it shows
+## Limits
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><b>Limits</b><br>Every window with its percentage and the time until it resets.</td>
-    <td width="50%" valign="top"><b>Live sessions</b><br>Running Codex, Claude Code and Antigravity sessions, with tokens, model and effort. They update every two seconds while the panel is open.</td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Next meeting</b><br>Your next meeting with a Join button, and 30 days of events, from the accounts you have added to macOS, Google's included. Off at first.</td>
-    <td valign="top"><b>Alerts</b><br>A message when a window reaches a mark you choose, and when a provider's service goes down or comes back.</td>
-  </tr>
-</table>
+<p align="center"><img src="docs/ui/limits.png" alt="The limits of Codex and Claude as rings, with the time until each resets" width="100%"></p>
 
-**Only real figures.** A figure that is old, or that could not be read again, is marked "stale", and no estimate is ever shown as a limit. "Forecast: full in about 2h" under a limit is a calculation from your pace so far, always called a forecast, and can be turned off.
+Every limit of every provider, with the percentage you have used and the time until it starts again. Click a time to see the clock time instead.
+
+- **Forecast:** "full in about 7h" is worked out from your pace so far. It is always called a forecast, and can be turned off.
+- **Only real figures:** a figure that is old, or that could not be read again, is marked "stale". No estimate is ever shown as a limit.
+
+## Live sessions
+
+<p align="center"><img src="docs/ui/sessions.png" alt="Three sessions with model, effort, context and tokens, two of them working" width="100%"></p>
+
+Every running Codex, Claude Code and Antigravity session, with its model, effort, context and tokens, and whether it is working or idle, or, for Claude Code, waiting for you. They update every two seconds while the panel is open.
 
 ## At the notch
 
-Click the notch, and the panel opens with everything on one page. On a display without a notch, IthiriBar can draw one.
+Click the notch, and the panel opens with everything on one page. It stays until you click elsewhere or press Escape. You can also choose a keyboard shortcut, or let it open when the pointer rests on the notch.
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="docs/ui/sign.png" alt="The sign beside the closed notch: limits at rest, a running session, and Claude Code waiting" width="100%"><br><b>Live sign</b> (off at first)<br>Your limits beside the closed notch, in turn with your running sessions. The line is what you have used, the white dot how much of the time is over. A line past its dot means you are using it fast.</td>
-    <td width="50%" valign="top"><img src="docs/ui/message.png" alt="Messages under the notch: Claude is done, and a meeting is about to start" width="100%"><br><b>Messages</b><br>For a few seconds, when Claude Code or Codex has finished, when Claude Code waits for your answer, and minute by minute from 5 minutes before a meeting.</td>
-  </tr>
-</table>
+### Live sign
 
-<details>
-<summary><b>In full screen, without a notch, and turning it off</b></summary>
+<p align="center"><img src="docs/ui/sign.png" alt="The sign beside the closed notch: limits at rest, a running session, and Claude Code waiting" width="100%"></p>
 
-- **Full screen:** the sign's figures stand there alone, with nothing black behind them, and only while an agent works or waits for you.
-- **Beside a real notch,** macOS itself keeps a black strip in full screen. A switch in Settings gives it the colour of the app below while the sign is there. It needs the Screen Recording permission.
-- **Without a notch:** the menu bar item is always there. If you hide it in Settings, IthiriBar draws a notch on every display that has none, so there is always a way in. In full screen, click the very top edge, in the middle.
-- **Turn it off:** the eye at the top of the panel turns the notch off. Then only messages are seen there, and a click in its place still opens the panel.
-- The sign can cover long menus. Opening with the pointer, without a click, is a choice in Settings.
+Your 5-hour and weekly limits stand beside the closed notch, and take turns with your running sessions. The line is what you have used, the white dot how much of the time is over. A line past its dot means you are using it fast. Off at first. It can cover long menus, but clicks go through it.
 
-</details>
+### Messages
 
-## Tools in the panel
+<p align="center"><img src="docs/ui/message.png" alt="Messages under the notch: Claude is done, and a meeting is about to start" width="100%"></p>
 
-| Tool | What it does |
-|---|---|
-| **Kavulu** | Sinhala for "windows", off at first. Hold a key and point in a direction, or press a second key, to put the window in front into a half, a corner, full size, full screen or on the next display. Needs the Accessibility permission. |
-| **Keep awake** | Keeps the Mac awake, also with the lid closed, with the screen on, for some hours, or from the start. |
-| **Monitor** | The brightness of an external monitor. |
-| **Tailscale** | Connect, choose an exit node, copy addresses. |
-| **Smart home** | Shows whether your own smart home's page is connected. A click opens it. |
+For a few seconds, when Claude Code or Codex has finished work of ten seconds or more, when Claude Code waits for your answer, and before a meeting. Click a message from an agent to bring that session's app to the front.
 
-There is also a keyboard shortcut of your choice, and a history of your limits for 7 or 30 days. Each part has its own switch in Settings, and this Mac's addresses can be hidden before you share your screen.
+### Full screen, and displays without a notch
 
-## Three styles
+- **In full screen** the sign's figures stand there alone, with nothing black behind them, and only while an agent works or waits for you.
+- **Beside a real notch** macOS itself keeps a black strip in full screen. A switch in Settings gives it the colour of the app below while the sign is there. It needs the Screen Recording permission.
+- **Without a notch** the menu bar item opens the panel. If you hide it in Settings, IthiriBar draws a notch on every display that has none. In full screen, click the very top edge, in the middle.
+- **The eye** at the top of the panel turns the notch off. Then only messages are seen there, and a click in its place still opens the panel.
+
+## Next meeting
+
+<p align="center"><img src="docs/ui/meeting.png" alt="The next meeting with a Join button, and the events after it" width="100%"></p>
+
+Your next meeting with a **Join** button, and your events of the next 30 days. From 5 minutes before a meeting a message counts the minutes. It uses the accounts you have added to macOS, Google's and Apple's, and you choose which calendars are shown. Off at first.
+
+## Kavulu: move and size windows
+
+<p align="center"><img src="docs/ui/kavulu.png" alt="A wheel at the pointer and an outline on the left half of the screen, where the window will go" width="100%"></p>
+
+*Kavulu* is Sinhala for "windows". It puts the window in front where you want it, in one of three ways:
+
+1. **Point.** Hold the key (Left Option at first) and move the pointer in a direction. A wheel shows the choice and an outline shows the place. Let go, and the window moves there. Escape or a click ends it without moving anything.
+2. **Press a second key.** Hold the key and press one of these:
+
+   | Key | What happens |
+   |---|---|
+   | <kbd>←</kbd> <kbd>→</kbd> | The window takes the left or right half |
+   | <kbd>↑</kbd> | The window goes into full screen |
+   | <kbd>↓</kbd> | All the other windows are minimized |
+   | <kbd>Return</kbd> | The window fills the screen, with the menu bar still there |
+   | Keypad <kbd>7</kbd> <kbd>9</kbd> <kbd>1</kbd> <kbd>3</kbd> | The window takes that corner |
+
+3. **Click a button** in the panel.
+
+Top and bottom half, centre, next display and back to where it was can get a key too. You can change every key, the buttons, and the gap between windows in Settings > Kavulu. Off at first. It needs the Accessibility permission. While the held key is down, the keys in the list do not reach the app in front.
+
+## Keep awake
+
+<p align="center"><img src="docs/ui/awake.png" alt="The Keep awake tile, turned on with the lid closed too" width="100%"></p>
+
+One switch keeps your Mac from going to sleep by itself, so a long agent run is not cut off.
+
+- **Lid closed:** it can go on with the lid closed too. Do not put the Mac in a bag then: it can get hot.
+- **Screen:** choose whether the screen stays on as well.
+- **Time:** let it turn itself off after 1, 2, 4, 8 or 12 hours, or never.
+- **At the start:** it can turn on by itself when IthiriBar starts.
+- **Safety:** it turns itself off when the battery runs down to 10%, when the Mac is too hot, and when IthiriBar quits.
+
+## Monitor brightness
+
+<p align="center"><img src="docs/ui/monitor.png" alt="The Monitor tile with a brightness slider at 70%" width="100%"></p>
+
+A slider for the brightness of each external monitor, without reaching for the buttons on the monitor. IthiriBar sets the monitor's own brightness over the cable. A monitor that does not answer is darkened in software instead, and the tile says so.
+
+## Tailscale
+
+<p align="center"><img src="docs/ui/tailscale.png" alt="The Tailscale tile: on, two devices online" width="100%"></p>
+
+Connect and disconnect, see which of your devices are online, copy an address with a click, and choose an exit node. It asks before it changes the exit node. You need the Tailscale app.
+
+## Smart home
+
+<p align="center"><img src="docs/ui/home.png" alt="The Smart home tile, connected" width="100%"></p>
+
+Enter the address of your own smart home's page. The tile shows whether it is connected, and a click opens the page. You can add a second address for when you are away. For a server that tells whether the home works, IthiriBar can also say when it stops working and when it works again.
+
+## Alerts and service status
+
+- **Usage alerts:** a notification when a limit reaches a mark you choose, from 50% to 100% (80% and 90% at first). Once for each mark, not on every read.
+- **Service status:** IthiriBar reads the public status pages of the providers, and says when a service stops working and when it works again.
+
+## History
+
+The highest percentage of each limit on each day, as a chart of 7 or 30 days in Settings. It stays on your Mac, and "Clear history" deletes it.
+
+## Three styles, light and dark
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ui/dark.png">
@@ -74,6 +137,8 @@ There is also a keyboard shortcut of your choice, and a history of your limits f
 </picture>
 
 <p align="center"><sub>The menu bar panel in Orbit, Tiles and Timeline, each in light and dark. In light mode, Tiles and Timeline look like an LCD screen. The menu bar item shows each provider in turn. All pictures show sample data.</sub></p>
+
+**More in Settings:** this Mac's addresses beside the notch (hide them before you share your screen), the order of the panel's sections, the background's opacity, the Dock icon, and launch at login. Tailscale, Kavulu, Keep awake and Monitor each have a switch, and are off until you turn them on.
 
 ## Install
 
