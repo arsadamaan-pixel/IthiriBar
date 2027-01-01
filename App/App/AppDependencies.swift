@@ -86,7 +86,10 @@ final class AppDependencies {
         notch.panel.root = {
             AnyView(NotchPage(notch: notch).environment(model).environment(status).environment(settings))
         }
-        notch.panel.onNotchChanged = { [weak self] in self?.updateStatusItem() }
+        notch.panel.onNotchChanged = { [weak self] in
+            self?.updateStatusItem()
+            self?.notch.showSign()
+        }
         notch.panel.onOpened = { [weak self] in
             self?.panelVisibilityChanged()
             notch.opened()

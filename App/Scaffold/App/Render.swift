@@ -73,6 +73,11 @@ enum Render {
                 sign.show(content)
                 save(sign, to: folder.appending(path: "notch-\(name)\(height == 24 ? "-low" : "").png"))
             }
+            // In full screen, on a display without a notch.
+            let glass = SignView(frame: NSRect(origin: .zero, size: NotchGeometry.glassSign(notch: .zero).size))
+            glass.isGlass = true
+            glass.show(content)
+            save(glass, to: folder.appending(path: "notch-\(name)-glass.png"))
         }
         let message = NotchMessage(icon: AnyView(AgentGlyph(agent: .claude, size: 16).foregroundStyle(Palette.agent(.claude, .dark))), title: "Claude is done",
                                    detail: "Build the live session reader", symbol: "checkmark.circle.fill", color: Palette.color(.calm, .dark)) {}

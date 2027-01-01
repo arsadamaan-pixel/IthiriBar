@@ -28,8 +28,9 @@ struct NotchSettings: View {
         }
         Section {
             Toggle("Show limits and running sessions beside the notch", isOn: $settings.notchShowsSign).disabled(!settings.notchEnabled)
+            Toggle("Also in full screen", isOn: $settings.notchSignInFullScreen).disabled(!settings.notchEnabled || !settings.notchShowsSign)
         } footer: {
-            Footnote("The 5-hour limit on the left and the weekly limit on the right, each with its reset. While agents work, their limits and each running session take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it.")
+            Footnote("The 5-hour limit on the left and the weekly limit on the right, each with its reset. While agents work, their limits and each running session take turns of five seconds. macOS does not tell where the menus of the app in front end, so a very long menu bar can lie under the sign; clicks go through it. On a display without a notch, the full-screen sign is small and clear: its logo opens the panel and every other click goes through; with this off, only messages appear there and the shortcut opens the panel.")
         }
         Section {
             Toggle("Claude or Codex is done", isOn: $settings.notchTellsFinished)

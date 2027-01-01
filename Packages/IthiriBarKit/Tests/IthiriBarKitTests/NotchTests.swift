@@ -19,6 +19,19 @@ import Testing
         #expect(NotchGeometry.drawnNotch(screen: monitor, visible: monitor).height == 30)
     }
 
+    @Test func fullScreenIncludesSplitViewButNotOrdinaryWindows() {
+        let screen = CGRect(x: 100, y: 50, width: 1000, height: 700)
+        #expect(NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 600, y: 50, width: 500, height: 700)]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 100, y: 51, width: 1000, height: 699)]))
+        #expect(!NotchGeometry.isFullScreen(screen: screen, windows: [CGRect(x: 90, y: 50, width: 1010, height: 700)]))
+    }
+
+    @Test func glassLogoTakesOnlyTheLeftOfTheSign() {
+        let notch = CGRect(x: 500, y: 950, width: 185, height: 30)
+        #expect(NotchGeometry.glassSign(notch: notch) == CGRect(x: 531, y: 964, width: 124, height: 16))
+        #expect(NotchGeometry.glassLogo(notch: notch) == CGRect(x: 531, y: 964, width: 20, height: 16))
+    }
+
     @Test func panelHangsFromTheTopInTheMiddle() {
         let notch = CGRect(x: 663.5, y: 950, width: 185, height: 32)
         #expect(NotchGeometry.frame(size: .init(width: 860, height: 500), notch: notch, screen: screen) == CGRect(x: 326, y: 482, width: 860, height: 500))

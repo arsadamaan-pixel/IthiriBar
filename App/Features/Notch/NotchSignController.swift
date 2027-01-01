@@ -31,14 +31,15 @@ final class NotchSignController {
     private var view: SignView?
 
     /// Shows `content` at `notch`, or takes the sign away. Nothing is drawn when it is the same.
-    func show(_ content: Content?, at notch: CGRect?, runs: Bool) {
+    /// As glass it is a thin clear strip at the very edge, above the names of a browser's tabs.
+    func show(_ content: Content?, at notch: CGRect?, isGlass: Bool, runs: Bool) {
         guard let content, let notch else {
             panel?.orderOut(nil)
             panel = nil
             view = nil
             return
         }
-        let frame = notch.insetBy(dx: -Self.side, dy: 0)
+        let frame = isGlass ? NotchGeometry.glassSign(notch: notch) : notch.insetBy(dx: -Self.side, dy: 0)
         if panel == nil {
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)
@@ -54,6 +55,7 @@ final class NotchSignController {
             self.view = view
         }
         panel?.setFrame(frame, display: false)
+        view?.isGlass = isGlass
         view?.show(content, runs: runs)
         panel?.orderFrontRegardless()
     }
@@ -62,6 +64,7 @@ final class NotchSignController {
 /// Drawn once per change. The change is one soft fade that Core Animation runs, and half a
 /// second in which the values run to their places.
 final class SignView: NSView {
+    var isGlass = false { didSet { if isGlass != oldValue { needsDisplay = true } } }
     private var content: NotchSignController.Content?
     /// Where the left and the right meter started this run, and how far it is, 0...1.
     private var start = [0.0, 0.0]
@@ -143,6 +146,7 @@ final class SignView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let content else { return }
+        if isGlass { return drawGlass(content) }
         // Rounded at the bottom only: the upper corners lie above the edge of the display.
         NSColor.black.setFill()
         NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 12), xRadius: 11, yRadius: 11).fill()
@@ -150,6 +154,27 @@ final class SignView: NSView {
         Self.logo(of: content.agent)?.draw(in: NSRect(x: 6, y: bounds.midY - 7, width: 14, height: 14))
         draw(content.left, 0, x: 24, width: side - 27)
         draw(content.right, 1, x: bounds.width - side + 6, width: side - 18)
+    }
+
+    /// Without the resets, which would reach the names of the tabs. Not the system's glass: that is
+    /// plain black while macOS reduces transparency, and the user wants to see through.
+    private func drawGlass(_ content: NotchSignController.Content) {
+        NSColor.black.withAlphaComponent(0.6).setFill()
+        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 8), xRadius: 7, yRadius: 7).fill()
+        Self.logo(of: content.agent)?.draw(in: NSRect(x: 6, y: 3, width: 11, height: 11))
+        drawGlass(content.left, 0, x: 22, width: 42)
+        drawGlass(content.right, 1, x: 72, width: 48)
+    }
+
+    /// The value is always white, to be read over any page; the line has the colour.
+    private func drawGlass(_ figure: NotchSignController.Figure, _ side: Int, x: CGFloat, width: CGFloat) {
+        let shown = shownPercent(figure, side)
+        let value = progress < 1 && figure.value.hasSuffix("%") ? Format.percent(shown ?? 0) : figure.value
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .bold)
+        let name = figure.name.isEmpty ? [] : [(figure.name + " ", NSFont.systemFont(ofSize: 8, weight: .semibold), NSColor.white.withAlphaComponent(0.85))]
+        let text = Self.text(name + [(value, font, .white)])
+        text.draw(in: NSRect(x: x, y: 3.5, width: width + 2, height: text.size().height))
+        drawLine(figure, NSRect(x: x, y: 1.5, width: width, height: 2), shown: shown, dotSize: 4, rim: 0.5)
     }
 
     private func draw(_ figure: NotchSignController.Figure, _ side: Int, x: CGFloat, width: CGFloat) {
@@ -172,12 +197,16 @@ final class SignView: NSView {
             : [(figure.name + " ", nameFont, .white), (figure.detail, detailFont, Self.grey)])
         detail.draw(in: NSRect(x: x, y: line.minY - below - detailFont.capHeight + detailFont.descender, width: room, height: detail.size().height))
 
+        drawLine(figure, line, shown: shown, dotSize: isLow ? 4 : 5, rim: isLow ? 0.5 : 1)
+    }
+
+    private func drawLine(_ figure: NotchSignController.Figure, _ line: NSRect, shown: Double?, dotSize size: CGFloat, rim: CGFloat) {
+        let x = line.minX, width = line.width
         switch figure.line {
         case .meter(_, let elapsed, let color):
             Self.fill(line, color.withAlphaComponent(0.33))
             if let shown, shown > 0 { Self.fill(NSRect(x: x, y: line.minY, width: max(2, width * shown / 100), height: 2), color) }
             if let elapsed {
-                let size: CGFloat = isLow ? 4 : 5, rim: CGFloat = isLow ? 0.5 : 1
                 let dot = NSRect(x: x + (width - size) * elapsed, y: line.midY - size / 2, width: size, height: size)
                 NSColor.black.setFill()
                 NSBezierPath(ovalIn: dot.insetBy(dx: -rim, dy: -rim)).fill()

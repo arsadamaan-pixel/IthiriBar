@@ -31,12 +31,20 @@ final class NotchState {
 }
 
 /// The windows at the notches, one on each display. Closed, a window is as large as the notch,
-/// holds nothing and only notices the pointer; one at a time opens and holds the panel.
+/// holds nothing and takes a click; one at a time opens and holds the panel.
 final class NotchPanelController {
     var isEnabled = false { didSet { if isEnabled != oldValue { placeAll() } } }
     /// Whether a notch is drawn on each display that has none.
     var drawsMissingNotch = false { didSet { if drawsMissingNotch != oldValue { placeAll() } } }
-    var opensByPointer = true
+    var opensByPointer = false
+    /// Else nothing stands there while closed, and only the shortcut opens the panel.
+    var showsSignInFullScreen = true {
+        didSet {
+            guard showsSignInFullScreen != oldValue else { return }
+            updateClosedPlaces()
+            onNotchChanged?()
+        }
+    }
     var appearance: NSAppearance? { didSet { places.forEach { $0.panel?.appearance = appearance } } }
     var root: (() -> AnyView)?
     var onOpened: (() -> Void)?
@@ -49,6 +57,8 @@ final class NotchPanelController {
         /// In screen coordinates.
         let notch: CGRect
         let isDrawn: Bool
+        /// Only ever true where the notch is drawn: nothing lies under a real one.
+        var isFullScreen = false
         var panel: NotchWindow?
     }
     private var places: [Place] = []
@@ -56,6 +66,12 @@ final class NotchPanelController {
     private var active = 0
     private var place: Place? { places.indices.contains(active) ? places[active] : nil }
     var notches: [CGRect] { places.map(\.notch) }
+    var signPlaces: [(notch: CGRect, isGlass: Bool)] {
+        places.compactMap { place in
+            if place.isFullScreen && !showsSignInFullScreen { return nil }
+            return (place.notch, place.isFullScreen)
+        }
+    }
     var notch: CGRect? { place?.notch }
     private var screen: NSScreen? { place?.screen }
     private var panel: NotchWindow? { place?.panel }
@@ -81,13 +97,23 @@ final class NotchPanelController {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.placeAll() }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                // It is on every Space, and would cover the new one.
+                if self?.isOpen == true { self?.shut(animated: false) }
+                self?.refreshFullScreen()
+                // Windows finish moving after the space-change notification.
+                try? await Task.sleep(for: .seconds(1))
+                self?.refreshFullScreen()
+            }
+        }
     }
 
     // MARK: Placing
 
     /// Puts a closed window at each display's notch, or takes them away.
     private func placeAll() {
-        let found: [Place] = isEnabled ? NSScreen.screens.compactMap { screen in
+        var found: [Place] = isEnabled ? NSScreen.screens.compactMap { screen in
             if let notch = NotchGeometry.notch(screen: screen.frame, safeTop: screen.safeAreaInsets.top, left: screen.auxiliaryTopLeftArea,
                                                right: screen.auxiliaryTopRightArea) {
                 return Place(screen: screen, notch: notch, isDrawn: false)
@@ -95,7 +121,14 @@ final class NotchPanelController {
             guard drawsMissingNotch else { return nil }
             return Place(screen: screen, notch: NotchGeometry.drawnNotch(screen: screen.frame, visible: screen.visibleFrame), isDrawn: true)
         } : []
-        guard found.map(\.notch) != notches || found.map(\.screen.frame) != places.map(\.screen.frame) else { return }
+        let windows = found.contains { $0.isDrawn } ? ordinaryWindows() : []
+        for index in found.indices where found[index].isDrawn {
+            found[index].isFullScreen = NotchGeometry.isFullScreen(screen: found[index].screen.frame, windows: windows)
+        }
+        guard found.map(\.notch) != notches || found.map(\.screen.frame) != places.map(\.screen.frame) else {
+            updateFullScreen(from: found)
+            return
+        }
         shut(animated: false)
         closing?.cancel()
         messages = []
@@ -108,11 +141,52 @@ final class NotchPanelController {
         for index in places.indices {
             let panel = makePanel()
             places[index].panel = panel
-            (panel.contentView as? NotchPointerView)?.drawsNotch = places[index].isDrawn
-            panel.setFrame(places[index].notch, display: true)
-            panel.orderFrontRegardless()
+            applyClosedPlace(index)
         }
         onNotchChanged?()
+    }
+
+    /// The ordinary windows in AppKit's coordinates; the window server counts from the top left.
+    private func ordinaryWindows() -> [CGRect] {
+        let top = NSScreen.screens[0].frame.maxY
+        return (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { info in
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  let bounds = info[kCGWindowBounds as String] as? [String: NSNumber],
+                  let x = bounds["X"], let y = bounds["Y"], let width = bounds["Width"], let height = bounds["Height"] else { return nil }
+            return CGRect(x: CGFloat(x.doubleValue), y: top - CGFloat(y.doubleValue) - CGFloat(height.doubleValue),
+                          width: CGFloat(width.doubleValue), height: CGFloat(height.doubleValue))
+        }
+    }
+
+    private func refreshFullScreen() {
+        guard places.contains(where: \.isDrawn) else { return }
+        let windows = ordinaryWindows()
+        var found = places
+        for index in found.indices where found[index].isDrawn {
+            found[index].isFullScreen = NotchGeometry.isFullScreen(screen: found[index].screen.frame, windows: windows)
+        }
+        updateFullScreen(from: found)
+    }
+
+    private func updateFullScreen(from found: [Place]) {
+        guard places.map(\.isFullScreen) != found.map(\.isFullScreen) else { return }
+        for index in places.indices { places[index].isFullScreen = found[index].isFullScreen }
+        if place?.isFullScreen == true { pointerWait?.cancel() }
+        updateClosedPlaces()
+        onNotchChanged?()
+    }
+
+    private func updateClosedPlaces() {
+        for index in places.indices where index != active || (!isOpen && !isShowingMessage) { applyClosedPlace(index) }
+    }
+
+    private func applyClosedPlace(_ index: Int) {
+        let place = places[index]
+        guard let panel = place.panel else { return }
+        (panel.contentView as? NotchPointerView)?.drawsNotch = place.isDrawn && !place.isFullScreen
+        if place.isFullScreen && !showsSignInFullScreen { panel.orderOut(nil); return }
+        panel.setFrame(place.isFullScreen ? NotchGeometry.glassLogo(notch: place.notch) : place.notch, display: true)
+        panel.orderFrontRegardless()
     }
 
     /// Makes the display with the pointer the one that opens next.
@@ -122,10 +196,10 @@ final class NotchPanelController {
         // At once: what would tidy up later would do it at the new place.
         closing?.cancel()
         pointerView?.host = nil
-        if let notch { panel?.setFrame(notch, display: true) }
+        state.content = .nothing
+        applyClosedPlace(active)
         active = index
         waitsForPointerToLeave = false
-        state.content = .nothing
         state.notch = places[index].notch.size
         state.shape = state.notch
     }
@@ -158,7 +232,7 @@ final class NotchPanelController {
         if isInside, !isPinned, !isShowingMessage { goToPointer() }
         // The shrinking window says "left" too while the pointer rests on the notch.
         if !isOverNotch { waitsForPointerToLeave = false }
-        guard opensByPointer, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
+        guard opensByPointer, place?.isFullScreen != true, !waitsForPointerToLeave, !isPinned, !isShowingMessage, isInside != isOpen else { return }
         pointerWait = Task { [weak self] in
             try? await Task.sleep(for: isInside ? Self.restBeforeOpening : Self.restBeforeClosing)
             guard !Task.isCancelled, let self, let panel = self.panel else { return }
@@ -255,7 +329,7 @@ final class NotchPanelController {
             guard !Task.isCancelled, let self else { return }
             self.pointerView?.host = nil
             self.state.content = .nothing
-            if let notch = self.notch { self.panel?.setFrame(notch, display: true) }
+            self.applyClosedPlace(self.active)
             self.nextMessage()
         }
     }

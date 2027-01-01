@@ -60,12 +60,14 @@ final class NotchCoordinator {
     private func observe() {
         let wished = withObservationTracking {
             (enabled: settings.notchEnabled, draws: settings.hidesMenuBarItem, pointer: settings.notchOpensByPointer, sign: settings.notchShowsSign,
+             signInFullScreen: settings.notchSignInFullScreen,
              messages: settings.notchTellsFinished || settings.notchTellsWaiting, calendar: settings.calendarEnabled,
              hidden: settings.hiddenCalendars, tools: settings.tools, addresses: settings.homeAddresses, homeMessages: settings.homeMessages)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }
         panel.opensByPointer = wished.pointer
+        panel.showsSignInFullScreen = wished.sign && wished.signInFullScreen
         // Without the menu bar item the notch is the only way in, so each display has one.
         panel.drawsMissingNotch = wished.draws
         panel.isEnabled = wished.enabled
@@ -184,7 +186,7 @@ final class NotchCoordinator {
 
     // MARK: Live sign
 
-    private func showSign() {
+    func showSign() {
         guard settings.notchEnabled, settings.notchShowsSign, !panel.isOpen else { return show(nil) }
         let now = Date()
         let turns = WorkingAgents.turns(model.snapshot, order: model.agents)
@@ -200,11 +202,14 @@ final class NotchCoordinator {
 
     /// The same beside each notch.
     private func show(_ content: NotchSignController.Content?) {
-        let notches = content == nil ? [] : panel.notches
-        while signs.count < notches.count { signs.append(NotchSignController()) }
+        let places = content == nil ? [] : panel.signPlaces
+        while signs.count < places.count { signs.append(NotchSignController()) }
         // The user's own switch for movement, as for the logo and the Live line.
         let runs = UserDefaults.standard.object(forKey: OrbitStyle.animatesKey) as? Bool ?? true
-        for (index, sign) in signs.enumerated() { sign.show(content, at: notches.indices.contains(index) ? notches[index] : nil, runs: runs) }
+        for (index, sign) in signs.enumerated() {
+            let place = places.indices.contains(index) ? places[index] : nil
+            sign.show(content, at: place?.notch, isGlass: place?.isGlass ?? false, runs: runs)
+        }
     }
 
     private func figure(_ name: String, _ limit: UsageLimit?, _ agent: Agent, now: Date) -> NotchSignController.Figure {
