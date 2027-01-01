@@ -77,7 +77,7 @@ struct NotchOverview: View {
                         .frame(maxWidth: showsSessions ? 304 : .infinity)
                     }
                 }
-                .frame(height: extras.agenda != nil || extras.calendarNeedsPermission ? rowHeight(extras.agenda) : nil)
+                .frame(height: extras.agenda != nil || extras.calendarNeedsPermission ? rowHeight(extras.agenda, showsSessions: showsSessions) : nil)
             }
             if extras.hasTools {
                 NotchToolsRow(tools: extras.tools, lid: context.lid, showsDevices: $showsDevices, ink: ink)
@@ -85,11 +85,13 @@ struct NotchOverview: View {
         }
     }
 
-    /// Of the sessions and the calendar together: what the longer one needs, up to a limit.
-    private func rowHeight(_ agenda: Agenda?) -> CGFloat {
+    /// Of the sessions and the calendar together: what the sessions need, five at most. The
+    /// calendar beside them always has room for the next meeting; its list scrolls.
+    private func rowHeight(_ agenda: Agenda?, showsSessions: Bool) -> CGFloat {
+        if showsSessions { return max(84, CGFloat(min(context.conversations.count, 5)) * 40 + 40) }
         let days = agenda?.days.filter { !$0.events.isEmpty } ?? []
         let events = CGFloat(days.reduce(0) { $0 + $1.events.count }) * 20 + CGFloat(days.count) * 22
-        return min(216, max(CGFloat(context.conversations.count) * 40 + 40, (agenda?.next == nil ? 92 : 108) + events))
+        return min(216, (agenda?.next == nil ? 92 : 108) + events)
     }
 
     // MARK: Header and footer
@@ -458,40 +460,44 @@ private struct CalendarCard: View {
                         .foregroundStyle(next.start.timeIntervalSince(now) < 30 * 60 ? ink.level(.warm) : ink.secondary)
                 }
             }
-            if let next = agenda.next {
-                HStack(alignment: .top, spacing: 9) {
-                    Capsule().fill(look?(next).color ?? ink.agent(.geminiApp)).frame(width: 3, height: 34)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(next.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                        Text(times(next)).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(ink.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    if let link = next.link {
-                        Button { NSWorkspace.shared.open(link) } label: {
-                            Text("Join").font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.ground)
-                                .padding(.horizontal, 14).padding(.vertical, 6).background(ink.agent(.geminiApp), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .tip("Join the call", link.host())
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            } else {
-                Text("No meeting in the next 30 days.").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-            }
-            ink.line.frame(height: 1)
-            if days.isEmpty {
-                Text("Nothing else in the next 30 days.").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
-            }
+            // Together, so that beside one session only the next meeting is seen and the rest is scrolled to.
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(days) { day in
-                        Text(heading(day.day)).font(.system(size: 11, weight: .semibold)).foregroundStyle(ink.secondary).padding(.top, 2)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(day.events) { row($0, on: day.day) }
+                VStack(alignment: .leading, spacing: 5) {
+                    if let next = agenda.next {
+                        HStack(alignment: .top, spacing: 9) {
+                            Capsule().fill(look?(next).color ?? ink.agent(.geminiApp)).frame(width: 3, height: 34)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(next.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                                Text(times(next)).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(ink.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            if let link = next.link {
+                                Button { NSWorkspace.shared.open(link) } label: {
+                                    Text("Join").font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.ground)
+                                        .padding(.horizontal, 14).padding(.vertical, 6).background(ink.agent(.geminiApp), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .tip("Join the call", link.host())
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    } else {
+                        Text("No meeting in the next 30 days.").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
+                    }
+                    if agenda.next != nil || !days.isEmpty { ink.line.frame(height: 1) }
+                    if agenda.next != nil, days.isEmpty {
+                        Text("Nothing else in the next 30 days.").font(.system(size: 11.5)).foregroundStyle(ink.secondary)
+                    }
+                    LazyVStack(alignment: .leading, spacing: 6) {
+                        ForEach(days) { day in
+                            Text(heading(day.day)).font(.system(size: 11, weight: .semibold)).foregroundStyle(ink.secondary).padding(.top, 2)
+                                .accessibilityAddTraits(.isHeader)
+                            ForEach(day.events) { row($0, on: day.day) }
+                        }
                     }
                 }
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .notchCard(ink)

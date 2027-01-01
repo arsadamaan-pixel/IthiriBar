@@ -20,7 +20,8 @@ enum NotchTool: Identifiable {
     }
 
     case tailscale(Tailscale)
-    case windows(isAllowed: Bool, buttons: [WindowAction], setUp: () -> Void = {}, perform: (WindowAction) -> Void = { _ in })
+    case windows(isAllowed: Bool, isListening: Bool, buttons: [WindowAction], setUp: () -> Void = {}, retry: () -> Void = {},
+                 perform: (WindowAction) -> Void = { _ in })
     case lid
     case monitor([Monitor], set: (UInt32, Double) -> Void)
     case home(HomeTile.Content)
@@ -53,7 +54,8 @@ struct NotchToolsRow: View {
                 ForEach(tools) { tool in
                     switch tool {
                     case .tailscale(let value): tailscaleTile(value)
-                    case .windows(let isAllowed, let buttons, let setUp, let perform): windowsTile(isAllowed, buttons, setUp, perform)
+                    case .windows(let isAllowed, let isListening, let buttons, let setUp, let retry, let perform):
+                        windowsTile(isAllowed, isListening, buttons, setUp, retry, perform)
                     case .lid: if let lid { LidTile(lid: lid, ink: ink) }
                     case .monitor(let displays, let set): monitorTile(displays, set)
                     case .home(let home): HomeTile(home: home, now: .now, ink: ink)
@@ -110,9 +112,10 @@ struct NotchToolsRow: View {
             .labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(ink.level(.calm)).disabled(tool.isTurning != nil)
     }
 
-    private func windowsTile(_ isAllowed: Bool, _ buttons: [WindowAction], _ setUp: @escaping () -> Void, _ perform: @escaping (WindowAction) -> Void) -> some View {
-        NotchTile(title: "Kavulu", symbol: "macwindow", note: "", noteColor: ink.secondary, ink: ink) {
-            if isAllowed, !buttons.isEmpty {
+    private func windowsTile(_ isAllowed: Bool, _ isListening: Bool, _ buttons: [WindowAction], _ setUp: @escaping () -> Void,
+                             _ retry: @escaping () -> Void, _ perform: @escaping (WindowAction) -> Void) -> some View {
+        NotchTile(title: "Kavulu", symbol: "macwindow", note: isListening ? "On" : "Not working", noteColor: ink.level(isListening ? .calm : .warm), ink: ink) {
+            if isListening, !buttons.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: min(4, buttons.count)), spacing: 6) {
                     ForEach(buttons, id: \.self) { action in
                         Button { perform(action) } label: {
@@ -124,9 +127,9 @@ struct NotchToolsRow: View {
                 }
             } else {
                 HStack {
-                    Text(isAllowed ? "No buttons chosen" : "Needs permission").foregroundStyle(ink.secondary).lineLimit(2)
+                    Text(!isAllowed ? "Needs permission" : isListening ? "No buttons chosen" : "Hears no keys").foregroundStyle(ink.secondary).lineLimit(2)
                     Spacer(minLength: 4)
-                    NotchPill(title: "Set up", ink: ink, action: setUp)
+                    if isAllowed, !isListening { NotchPill(title: "Try again", ink: ink, action: retry) } else { NotchPill(title: "Set up", ink: ink, action: setUp) }
                 }
             }
         }

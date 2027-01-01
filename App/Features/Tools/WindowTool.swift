@@ -8,6 +8,8 @@ import IthiriBarKit
 final class WindowTool {
     /// Whether the user has allowed it under Accessibility in System Settings.
     private(set) var isAllowed = AXIsProcessTrusted()
+    /// Whether the held key was being listened for at the last look.
+    private(set) var isListening = false
 
     @ObservationIgnored var isEnabled = false { didSet { if isEnabled != oldValue { refresh() } } }
     @ObservationIgnored var assigned: [WindowAction: WindowKey] = [:]
@@ -31,6 +33,7 @@ final class WindowTool {
         let allowed = AXIsProcessTrusted()
         if allowed != isAllowed { isAllowed = allowed }
         if isEnabled && allowed { keys.start() } else { keys.stop() }
+        if keys.isRunning != isListening { isListening.toggle() }
     }
 
     /// macOS shows its own question, once; the list in System Settings is opened too.

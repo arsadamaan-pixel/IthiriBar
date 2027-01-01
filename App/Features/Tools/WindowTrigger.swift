@@ -57,18 +57,17 @@ final class WindowKeys {
     /// Keys whose press was used: their release is kept from the app in front as well.
     private var used: Set<UInt16> = []
 
-    var isRunning: Bool { modifiers != nil }
+    /// Asked of macOS itself, which can turn a tap off.
+    var isRunning: Bool { modifiers.map { CGEvent.tapIsEnabled(tap: $0) } ?? false }
 
-    /// False when macOS does not allow it.
-    @discardableResult
-    func start() -> Bool {
-        guard modifiers == nil else { return true }
+    func start() {
+        guard !isRunning else { return }
+        stop()
         guard let modifiers = tap([.flagsChanged]),
-              let held = tap([.keyDown, .keyUp, .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) else { stop(); return false }
+              let held = tap([.keyDown, .keyUp, .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) else { return stop() }
         CGEvent.tapEnable(tap: held, enable: false)
         self.modifiers = modifiers
         self.held = held
-        return true
     }
 
     func stop() {

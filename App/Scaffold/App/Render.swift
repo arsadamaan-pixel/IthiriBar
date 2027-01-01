@@ -49,6 +49,13 @@ enum Render {
             Conversation(agent: .claude, id: name, name: name, project: name, isBusy: busy, pid: 1, isWaiting: waiting)
         }
         let sessions = [session("ithiribar-website", true), session("notes", false, true), session("shop", false)]
+        // The height of their row follows the sessions; without one, Kavulu hears no keys.
+        for count in [0, 1, 2, 6] {
+            var extras = full.1, snapshot = full.2
+            snapshot.conversations = (0..<count).map { session("session \($0 + 1)", true) }
+            if count == 0 { extras.tools[1] = .windows(isAllowed: true, isListening: false, buttons: [.leftHalf]) }
+            save(notch(extras, snapshot), .dark, to: folder.appending(path: "notch-sessions-\(count).png"))
+        }
         let signs: [(String, NotchSignController.Content)] = [
             ("sign", .init(agent: .claude, left: .init(name: "5h", percent: 23, elapsed: 0.06, detail: "4h 41m", agent: .claude),
                            right: .init(name: "7d", percent: 91, elapsed: 0.5, detail: "3d 12h", agent: .claude))),
@@ -141,11 +148,11 @@ enum Render {
         full.look = { ($0.account, $0.account == "Google" ? Palette.agent(.geminiApp, .dark) : .purple) }
         let home = HomeTile.Content(reach: .reached, status: decode("{\"verdict\":{\"state\":\"ok\",\"cause\":\"Everything answers.\"},\"parts\":{}}"))
         let status = TailscaleStatus(data: Data("{\"BackendState\":\"Running\",\"Self\":{\"HostName\":\"mac\",\"Online\":true},\"Peer\":{\"a\":{\"HostName\":\"server\",\"Online\":true},\"b\":{\"HostName\":\"phone\",\"Online\":true}}}".utf8))!
-        full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isAllowed: true, buttons: [.leftHalf, .rightHalf, .maximize, .center]), .lid,
+        full.tools = [.tailscale(.init(state: .ready(status), problem: nil)), .windows(isAllowed: true, isListening: true, buttons: [.leftHalf, .rightHalf, .maximize, .center]), .lid,
                       .monitor([.init(id: 1, name: "Monitor", brightness: 0.7, isSoftware: false)]) { _, _ in }, .home(home)]
         var broken = NotchExtras()
         broken.agenda = Agenda(events: [], now: now, calendar: .current)
-        broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isAllowed: false, buttons: [.leftHalf]), .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
+        broken.tools = [.tailscale(.init(state: .missing, problem: nil)), .windows(isAllowed: false, isListening: false, buttons: [.leftHalf]), .monitor([]) { _, _ in }, .home(.init(reach: .notReached, status: nil))]
         plain.tools = [.home(.init(reach: .off, status: nil))]
         return [("plain", plain, .sample), ("full", full, .sample), ("broken", broken, states.first { $0.0 == "signedout" }!.1),
                 ("hard", plain, states.first { $0.0 == "hard" }!.1), ("failed", plain, states.first { $0.0 == "failed" }!.1)]

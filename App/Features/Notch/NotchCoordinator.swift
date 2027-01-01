@@ -308,8 +308,9 @@ struct NotchPage: View {
                                     setExitNode: { address in Task { await tailscale.setExitNode(address) } },
                                     openApp: { leave { TailscaleTool.openApp() } }))
         case .windows:
-            return .windows(isAllowed: notch.windows.isAllowed, buttons: settings.windowButtons,
+            return .windows(isAllowed: notch.windows.isAllowed, isListening: notch.windows.isListening, buttons: settings.windowButtons,
                             setUp: { leave { AppDependencies.shared.settingsWindow.show(pane: AppSettingsPane.windows) } },
+                            retry: { notch.windows.refresh() },
                             perform: { action in leave { notch.windows.perform(action) } })
         case .lid: return .lid
         case .monitor:
