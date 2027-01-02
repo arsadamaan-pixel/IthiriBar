@@ -9,6 +9,14 @@ if let flag = CommandLine.arguments.firstIndex(of: "--render"), CommandLine.argu
     Render.all(to: URL(filePath: CommandLine.arguments[flag + 1]))
     exit(0)
 }
+// `IthiriBar --film <file.mov>` records the notch panel opening, for the website.
+if let flag = CommandLine.arguments.firstIndex(of: "--film"), CommandLine.arguments.count > flag + 1 {
+    Task {
+        do { try await Film.record(to: URL(filePath: CommandLine.arguments[flag + 1])) } catch { print("Not recorded: \(error)") }
+        exit(0)
+    }
+    app.run()
+}
 #endif
 let delegate = AppDelegate()
 app.delegate = delegate

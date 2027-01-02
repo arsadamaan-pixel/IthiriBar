@@ -138,7 +138,7 @@ enum Render {
     }
 
     /// The notch panel with nothing turned on, with everything, and with all of it failing.
-    private static var notchStates: [(String, NotchExtras, Snapshot)] {
+    static var notchStates: [(String, NotchExtras, Snapshot)] {
         let now = Date()
         var plain = NotchExtras(addresses: .choose(from: [("en0", "192.168.100.124"), ("utun4", "100.101.102.103")], preferred: ["en0"]))
         func event(_ title: String, _ hours: Double, _ length: Double, _ account: String, allDay: Bool = false, link: String? = nil) -> AgendaEvent {
