@@ -147,8 +147,8 @@ You need:
 - macOS 26 or later. Tested on macOS 27.3 with Apple silicon only.
 - The command line tools of the providers you use, signed in: `codex`, `claude` and `agy`. The Gemini app needs no tool.
 
-1. Download `IthiriBar.zip` from the [latest release](https://github.com/arsadamaan-pixel/IthiriBar/releases/latest) and open it.
-2. Move IthiriBar to your Applications folder, and open it there.
+1. Download `IthiriBar.dmg` from the [latest release](https://github.com/arsadamaan-pixel/IthiriBar/releases/latest) and open it.
+2. Drag IthiriBar onto the Applications folder beside it, then open it from Applications.
 3. Apple has not checked the app, so macOS stops it the first time. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
 
 From then on it keeps itself up to date: it looks for a new version every four hours and installs it while none of its windows is open and "Keep awake" is off. To stop that, turn off **Settings > General > Update IthiriBar by itself**.

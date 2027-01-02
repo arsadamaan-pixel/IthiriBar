@@ -1,5 +1,6 @@
 #!/bin/bash
-# Makes the release that Resources/Info.plist names: build/release/IthiriBar.zip and appcast.xml.
+# Makes the release that Resources/Info.plist names: build/release/IthiriBar.dmg for a first install,
+# and IthiriBar.zip with appcast.xml, from which the copies out there update themselves.
 # With --publish it also puts them on GitHub, and every copy out there then updates itself.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,8 +29,9 @@ RELEASE=1 scripts/build-app.sh || stop "the app was not built."
 
 out=build/release
 mkdir -p "$out"
-rm -f "$out/IthiriBar.zip" "$out/appcast.xml"
+rm -f "$out/IthiriBar.dmg" "$out/IthiriBar.zip" "$out/appcast.xml"
 ditto -c -k --keepParent "$app" "$out/IthiriBar.zip"
+scripts/make-dmg.sh "$app" "$out/IthiriBar.dmg"
 # The private key is in the login Keychain and nowhere else.
 signature=$(.build/artifacts/sparkle/Sparkle/bin/sign_update --account ithiribar "$out/IthiriBar.zip")
 cat > "$out/appcast.xml" <<XML
@@ -53,4 +55,4 @@ echo "Made $version (build $build) in $out"
 [ "${1:-}" = --publish ] || { echo "Nothing is published. That needs --publish."; exit 0; }
 
 [ "$(gh api "repos/$repo/commits/main" --jq .commit.tree.sha)" = "$(git rev-parse HEAD:./)" ] || stop "the public code is not the code of this release."
-gh release create "v$version" "$out/IthiriBar.zip" "$out/appcast.xml" -R "$repo" --target main --title "$version" --notes "${NOTES:-}"
+gh release create "v$version" "$out/IthiriBar.dmg" "$out/IthiriBar.zip" "$out/appcast.xml" -R "$repo" --target main --title "$version" --notes "${NOTES:-}"
