@@ -103,12 +103,13 @@ enum Render {
         save(turns.padding(12).background(.black), .dark, to: folder.appending(path: "menubar.png"))
     }
 
-    private static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, sections: [PanelSection]? = nil,
-                               route: PanelRoute = .overview, retryableAgents: Set<Agent> = []) -> some View {
+    static func panels(_ snapshot: Snapshot, agents: [Agent] = Agent.allCases, sections: [PanelSection]? = nil,
+                               route: PanelRoute = .overview, retryableAgents: Set<Agent> = [],
+                       statuses: [Agent: ServiceStatus] = ServiceStatus.sampleAll()) -> some View {
         HStack(alignment: .top, spacing: 24) {
             ForEach(PanelStyleID.allCases, id: \.self) { style in
                 OverviewView(style: style, context: OverviewContext(
-                    snapshot: snapshot, agents: agents, sections: sections, statuses: ServiceStatus.sampleAll(),
+                    snapshot: snapshot, agents: agents, sections: sections, statuses: statuses,
                     route: route, retryableAgents: retryableAgents, sessionsReadAt: { .now }, showsForecast: true))
                     .frame(width: PanelStyles.style(style).width)
                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
